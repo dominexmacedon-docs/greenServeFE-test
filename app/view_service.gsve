@@ -1,0 +1,82 @@
+# Server-rendered HTML views. All dynamic text is HTML-escaped before template insertion.
+import construct;
+
+func safe(value) {
+    return construct.escape(str(value));
+}
+
+func login(res, error) {
+    res.render("login.html", {error: safe(error)});
+}
+
+func register(res, error) {
+    res.render("register.html", {error: safe(error)});
+}
+
+func inbox(res, user, conversations) {
+    define rows = "";
+    for (conversation in conversations) {
+        rows = rows + "<a class=\"conversation\" href=\"/conversation?id=" +
+            safe(conversation.id) + "\"><strong>" + safe(conversation.recipient_name) +
+            "</strong><span>" + safe(conversation.last_message) + "</span></a>";
+    }
+    if (len(conversations) == 0) {
+        rows = "<p class=\"empty\">No conversations yet. Find someone to message.</p>";
+    } else {
+        rows = rows;
+    }
+    res.render("inbox.html", {
+        user_name: safe(user.name),
+        conversations_html: rows
+    });
+}
+
+func people(res, user, users, error) {
+    define rows = "";
+    for (person in users) {
+        rows = rows + "<form class=\"person\" method=\"post\" action=\"/conversation\">" +
+            "<input type=\"hidden\" name=\"recipient_id\" value=\"" + safe(person.id) + "\">" +
+            "<div><strong>" + safe(person.name) + "</strong><span>" + safe(person.email) + "</span></div>" +
+            "<button type=\"submit\">Message</button></form>";
+    }
+    if (len(users) == 0) {
+        rows = "<p class=\"empty\">No other accounts are available yet.</p>";
+    } else {
+        rows = rows;
+    }
+    res.render("people.html", {
+        user_name: safe(user.name),
+        people_html: rows,
+        error: safe(error)
+    });
+}
+
+func conversation(res, user, recipient, messages, error) {
+    define rows = "";
+    for (message in messages) {
+        define own_class = "received";
+        define author = message.sender_name;
+        if (message.sender_id == user.id) {
+            own_class = "sent";
+            author = "You";
+        } else {
+            own_class = "received";
+            author = message.sender_name;
+        }
+        rows = rows + "<article class=\"message " + own_class + "\"><div class=\"message-meta\">" +
+            safe(author) + " <time>" + safe(message.created_at) + "</time></div><p>" +
+            safe(message.body) + "</p></article>";
+    }
+    if (len(messages) == 0) {
+        rows = "<p class=\"empty\">This conversation is empty. Send the first message.</p>";
+    } else {
+        rows = rows;
+    }
+    res.render("conversation.html", {
+        user_name: safe(user.name),
+        recipient_name: safe(recipient.name),
+        conversation_id: safe(messages.conversation_id),
+        messages_html: rows,
+        error: safe(error)
+    });
+}
