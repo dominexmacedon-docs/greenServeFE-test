@@ -42,11 +42,11 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
        fi \
     && if ! one install server; then \
          echo "MacoraOne catalogue unavailable; installing the published server module asset."; \
-         install_release_asset "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/server-v1.0.7/server-linux-x86_64.zip" "-name server.so" "/usr/local/lib/modules/server.so"; \
+         install_release_asset "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/server-v1.0.7/server-linux-x86_64.zip" "server.so" "/usr/local/lib/modules/server.so"; \
        fi \
     && if ! one install gs_json; then \
          echo "MacoraOne catalogue unavailable; installing the published gs_json module asset."; \
-         install_release_asset "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/gs_json-v1.0.1/gs_json-linux-x86_64.zip" "-name gs_json.so" "/usr/local/lib/modules/gs_json.so"; \
+         install_release_asset "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/gs_json-v1.0.1/gs_json-linux-x86_64.zip" "gs_json.so" "/usr/local/lib/modules/gs_json.so"; \
        fi \
     && greenServeFE --version \
     && test -s /usr/local/lib/modules/server.so \
