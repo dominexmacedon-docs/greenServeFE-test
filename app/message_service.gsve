@@ -1,0 +1,184 @@
+# Direct conversations and message history.
+import gs_uuid;
+import gs_time;
+import gs_string;
+import ./storage.gsve;
+import ./auth_service.gsve;
+
+func database_data() {
+    return storage.load_json("database.json", {conversations: []});
+}
+
+func message_data() {
+    return storage.load_json("message.json", {messages: []});
+}
+
+func conversation_for(user_id, conversation_id) {
+    define data = database_data();
+    for (conversation in data.conversations) {
+        if (conversation.id == conversation_id &&
+            contains(conversation.user_ids, user_id)) {
+            return conversation;
+        } else {
+            print("");
+        }
+    }
+    return null;
+}
+
+func start_conversation(user_id, recipient_id) {
+    if (user_id == recipient_id) {
+        return {ok: false, error: "Choose another person."};
+    } else {
+        define recipient = auth_service.user_by_id(recipient_id);
+        if (type(recipient) != "object") {
+            return {ok: false, error: "That account does not exist."};
+        } else {
+            define data = database_data();
+            for (conversation in data.conversations) {
+                if (contains(conversation.user_ids, user_id) &&
+                    contains(conversation.user_ids, recipient_id)) {
+                    return {ok: true, conversation: conversation};
+                } else {
+                    print("");
+                }
+            }
+            define now = gs_time.utc(gs_time.now());
+            define created = {
+                id: gs_uuid.v4(),
+                user_ids: [user_id, recipient_id],
+                created_at: now,
+                updated_at: now
+            };
+            push(data.conversations, created);
+            if (storage.save_json("database.json", data)) {
+                return {ok: true, conversation: created};
+            } else {
+                return {ok: false, error: "The conversation could not be saved."};
+            }
+        }
+    }
+}
+
+func conversations_for(user_id) {
+    define data = database_data();
+    define messages = message_data();
+    define result = [];
+    for (conversation in data.conversations) {
+        if (contains(conversation.user_ids, user_id)) {
+            define other_id = "";
+            for (member_id in conversation.user_ids) {
+                if (member_id != user_id) {
+                    other_id = member_id;
+                } else {
+                    print("");
+                }
+            }
+            define other = auth_service.user_by_id(other_id);
+            define latest = "";
+            for (message in messages.messages) {
+                if (message.conversation_id == conversation.id) {
+                    latest = message.body;
+                } else {
+                    print("");
+                }
+            }
+            if (type(other) == "object") {
+                push(result, {
+                    id: conversation.id,
+                    recipient_name: other.name,
+                    last_message: latest,
+                    updated_at: conversation.updated_at
+                });
+            } else {
+                print("");
+            }
+        } else {
+            print("");
+        }
+    }
+    return result;
+}
+
+func messages_for(user_id, conversation_id) {
+    define conversation = conversation_for(user_id, conversation_id);
+    if (type(conversation) != "object") {
+        return null;
+    } else {
+        define data = message_data();
+        define result = [];
+        for (message in data.messages) {
+            if (message.conversation_id == conversation_id) {
+                define sender = auth_service.user_by_id(message.sender_id);
+                define sender_name = "Unknown";
+                if (type(sender) == "object") {
+                    sender_name = sender.name;
+                } else {
+                    sender_name = "Unknown";
+                }
+                push(result, {
+                    id: message.id,
+                    sender_id: message.sender_id,
+                    sender_name: sender_name,
+                    body: message.body,
+                    created_at: message.created_at
+                });
+            } else {
+                print("");
+            }
+        }
+        return result;
+    }
+}
+
+func send_message(user_id, conversation_id, body) {
+    body = gs_string.trim(body);
+    if (len(body) == 0 || len(body) > 2000) {
+        return {ok: false, error: "Messages must contain 1 to 2000 characters."};
+    } else {
+        define conversation = conversation_for(user_id, conversation_id);
+        if (type(conversation) != "object") {
+            return {ok: false, error: "Conversation not found."};
+        } else {
+            define data = message_data();
+            define created = {
+                id: gs_uuid.v4(),
+                conversation_id: conversation_id,
+                sender_id: user_id,
+                body: body,
+                created_at: gs_time.utc(gs_time.now())
+            };
+            push(data.messages, created);
+            if (!storage.save_json("message.json", data)) {
+                return {ok: false, error: "The message could not be saved."};
+            } else {
+                define db = database_data();
+                for (item in db.conversations) {
+                    if (item.id == conversation_id) {
+                        item.updated_at = created.created_at;
+                    } else {
+                        print("");
+                    }
+                }
+                storage.save_json("database.json", db);
+                return {ok: true};
+            }
+        }
+    }
+}
+
+func recipient_for(user_id, conversation_id) {
+    define conversation = conversation_for(user_id, conversation_id);
+    if (type(conversation) != "object") {
+        return null;
+    } else {
+        for (member_id in conversation.user_ids) {
+            if (member_id != user_id) {
+                return auth_service.user_by_id(member_id);
+            } else {
+                print("");
+            }
+        }
+        return null;
+    }
+}
