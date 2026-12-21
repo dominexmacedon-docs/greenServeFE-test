@@ -104,12 +104,16 @@ jobs:
           docker exec greenservefe-messaging jq -e '.messages | length == 1' /app/message.json
 
           private_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/auth.json)"
+          echo "Private JSON HTTP status: $private_status"
           test "$private_status" = "404"
 
-          curl --silent --show-error -o /dev/null -w '%{http_code}' \
-            -b /tmp/alice.jar -X POST http://127.0.0.1:3000/logout | grep -q '^302$'
+          logout_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' \
+            -b /tmp/alice.jar -c /tmp/alice.jar -X POST http://127.0.0.1:3000/logout)"
+          echo "Logout HTTP status: $logout_status"
+          test "$logout_status" = "302"
           inbox_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' \
             -b /tmp/alice.jar http://127.0.0.1:3000/inbox)"
+          echo "Inbox after logout HTTP status: $inbox_status"
           test "$inbox_status" = "302"
 
           echo "GREEN_SERVE_FE_MESSAGING_HTTP_TEST_PASS"
