@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim
+FROM ubuntu:24.04
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -13,8 +13,8 @@ RUN apt-get update \
         jq \
         unzip \
         sudo \
-        libcurl4 \
-        libssl3 \
+        libcurl4-openssl-dev \
+        libssl-dev \
         zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
