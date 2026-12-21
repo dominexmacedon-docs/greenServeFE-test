@@ -31,14 +31,14 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
          temp_dir="$(mktemp -d)"; \
          curl -fL --retry 3 "$asset_url" -o "$temp_dir/package.zip"; \
          unzip -q "$temp_dir/package.zip" -d "$temp_dir/extracted"; \
-         found_file="$(find "$temp_dir/extracted" -type f $file_pattern -print -quit)"; \
+         found_file="$(find "$temp_dir/extracted" -type f -name "$file_pattern" -print -quit)"; \
          if [ -z "$found_file" ]; then echo "Expected file not found in $asset_url" >&2; find "$temp_dir/extracted" -maxdepth 4 -type f -print >&2; exit 1; fi; \
          install -D -m 0755 "$found_file" "$destination"; \
          rm -rf "$temp_dir"; \
        } \
     && if ! one install greenServeFE; then \
          echo "MacoraOne catalogue unavailable; installing the published greenServeFE release asset."; \
-         install_release_asset "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/greenServeFE-v1.0.8/greenServeFE-linux-x86_64.zip" "\\( -name greenServeFE -o -name greenServeFE-linux-x86_64 \\)" "/usr/local/bin/greenServeFE"; \
+         install_release_asset "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/greenServeFE-v1.0.8/greenServeFE-linux-x86_64.zip" "greenServeFE*" "/usr/local/bin/greenServeFE"; \
        fi \
     && if ! one install server; then \
          echo "MacoraOne catalogue unavailable; installing the published server module asset."; \
