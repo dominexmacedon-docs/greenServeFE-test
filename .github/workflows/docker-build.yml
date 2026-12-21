@@ -1,4 +1,4 @@
-name: Build greenServeFE calculator test
+name: Build greenServeFE messaging application
 
 on:
   push:
@@ -11,63 +11,105 @@ permissions:
 
 jobs:
   docker-build:
-    name: Install runtime and verify GSVE calculator
+    name: Install modules and verify messaging application
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out calculator repository
+      - name: Check out messaging repository
         uses: actions/checkout@v4
 
-      - name: Build Docker image and run GSVE smoke tests
-        run: docker build --pull -t greenservefe-test .
+      - name: Build Docker image and run GSVE integration test
+        run: docker build --pull -t greenservefe-messaging .
 
-      - name: Start server and test server-rendered calculator
+      - name: Test registration, login, conversations, messages, and persistence
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name greenservefe-test -p 3000:3000 greenservefe-test
+          docker run -d --name greenservefe-messaging -p 3000:3000 greenservefe-messaging
           cleanup() {
-            docker logs greenservefe-test || true
-            docker rm -f greenservefe-test >/dev/null 2>&1 || true
+            docker logs greenservefe-messaging || true
+            docker rm -f greenservefe-messaging >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
-          curl --fail --silent --show-error --retry 25 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:3000/ -o /tmp/greenservefe-calculator.html
-          grep -q 'Calculator\.' /tmp/greenservefe-calculator.html
-          grep -q 'name="first"' /tmp/greenservefe-calculator.html
-          ! grep -qi 'fetch(' /tmp/greenservefe-calculator.html
-          ! grep -Eqi '[←→➜➡️]' /tmp/greenservefe-calculator.html
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:3000/health | grep -q 'greenServeFE Messaging'
 
-          curl --fail --silent --show-error http://127.0.0.1:3000/about.html \
-            | grep -q '<h1>About</h1>'
+          curl --silent --show-error -D /tmp/login.headers -o /tmp/login.html \
+            http://127.0.0.1:3000/login
+          grep -q 'Sign in to continue your conversations' /tmp/login.html
+          grep -q 'name="email"' /tmp/login.html
+          grep -q 'name="password"' /tmp/login.html
+          ! grep -qi 'fetch(' /tmp/login.html
 
-          curl --fail --silent --show-error \
-            -X POST \
+          curl --fail --silent --show-error http://127.0.0.1:3000/style.css \
+            | grep -q 'font-family'
+
+          curl --silent --show-error -D /tmp/alice.headers -o /tmp/alice.register.html \
+            -c /tmp/alice.jar -X POST \
             -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data-urlencode 'first=12' \
-            --data-urlencode 'second=8' \
-            --data-urlencode 'operation=add' \
-            http://127.0.0.1:3000/result -o /tmp/greenservefe-add.html
-          grep -q '12 + 8' /tmp/greenservefe-add.html
-          grep -q '>20<' /tmp/greenservefe-add.html
+            --data-urlencode 'name=Alice Example' \
+            --data-urlencode 'email=alice@example.com' \
+            --data-urlencode 'password=alice-password-123' \
+            http://127.0.0.1:3000/register
+          grep -qi '^Set-Cookie: gs_session=' /tmp/alice.headers
+          grep -qi 'HttpOnly' /tmp/alice.headers
 
-          curl --fail --silent --show-error \
-            -X POST \
+          curl --fail --silent --show-error -b /tmp/alice.jar \
+            http://127.0.0.1:3000/inbox -o /tmp/alice.inbox.html
+          grep -q 'Alice Example' /tmp/alice.inbox.html
+
+          curl --silent --show-error -D /tmp/bob.headers -o /tmp/bob.register.html \
+            -c /tmp/bob.jar -X POST \
             -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data-urlencode 'first=9' \
-            --data-urlencode 'second=3' \
-            --data-urlencode 'operation=divide' \
-            http://127.0.0.1:3000/result -o /tmp/greenservefe-divide.html
-          grep -q '9 ÷ 3' /tmp/greenservefe-divide.html
-          grep -q '>3<' /tmp/greenservefe-divide.html
+            --data-urlencode 'name=Bob Example' \
+            --data-urlencode 'email=bob@example.com' \
+            --data-urlencode 'password=bob-password-123' \
+            http://127.0.0.1:3000/register
+          grep -qi '^Set-Cookie: gs_session=' /tmp/bob.headers
 
-          curl --fail --silent --show-error \
-            -X POST \
+          curl --fail --silent --show-error -b /tmp/alice.jar \
+            http://127.0.0.1:3000/people -o /tmp/people.html
+          grep -q 'Bob Example' /tmp/people.html
+          bob_id="$(docker exec greenservefe-messaging jq -r '.users[] | select(.email == "bob@example.com") | .id' /app/auth.json)"
+          test -n "$bob_id"
+
+          curl --silent --show-error -D /tmp/conversation.headers -o /tmp/conversation.start.html \
+            -b /tmp/alice.jar -X POST \
             -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data-urlencode 'first=5' \
-            --data-urlencode 'second=0' \
-            --data-urlencode 'operation=divide' \
-            http://127.0.0.1:3000/result -o /tmp/greenservefe-zero.html
-          grep -q 'Division by zero is not allowed' /tmp/greenservefe-zero.html
+            --data-urlencode "recipient_id=$bob_id" \
+            http://127.0.0.1:3000/conversation
+          conversation_path="$(awk 'BEGIN { IGNORECASE=1 } /^Location:/ { gsub("\r", ""); print $2 }' /tmp/conversation.headers)"
+          test -n "$conversation_path"
+          conversation_id="${conversation_path#*id=}"
+          test -n "$conversation_id"
 
-          echo "GREEN_SERVE_FE_CALCULATOR_HTTP_TEST_PASS"
+          curl --silent --show-error -D /tmp/message.headers -o /tmp/message.response.html \
+            -b /tmp/alice.jar -X POST \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode "conversation_id=$conversation_id" \
+            --data-urlencode 'body=Hello Bob & welcome' \
+            http://127.0.0.1:3000/message
+          grep -q 'Location:' /tmp/message.headers
+
+          curl --fail --silent --show-error -b /tmp/bob.jar \
+            "http://127.0.0.1:3000/conversation?id=$conversation_id" -o /tmp/bob.conversation.html
+          grep -q 'Hello Bob &amp; welcome' /tmp/bob.conversation.html
+          grep -q 'Alice Example' /tmp/bob.conversation.html
+          grep -q 'name="conversation_id"' /tmp/bob.conversation.html
+
+          docker exec greenservefe-messaging jq -e '.users | length == 2' /app/auth.json
+          docker exec greenservefe-messaging jq -e '.users[] | select(.email == "alice@example.com") | .password_hash | startswith("pbkdf2-sha256$")' /app/auth.json
+          ! docker exec greenservefe-messaging grep -q 'alice-password-123' /app/auth.json
+          docker exec greenservefe-messaging jq -e '.conversations | length == 1' /app/database.json
+          docker exec greenservefe-messaging jq -e '.messages | length == 1' /app/message.json
+
+          private_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/auth.json)"
+          test "$private_status" = "404"
+
+          curl --silent --show-error -o /dev/null -w '%{http_code}' \
+            -b /tmp/alice.jar -X POST http://127.0.0.1:3000/logout | grep -q '^302$'
+          inbox_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' \
+            -b /tmp/alice.jar http://127.0.0.1:3000/inbox)"
+          test "$inbox_status" = "302"
+
+          echo "GREEN_SERVE_FE_MESSAGING_HTTP_TEST_PASS"
