@@ -1,0 +1,32 @@
+# Core language and bytecode VM smoke test.
+
+define values = [2, 4, 6, 8];
+
+func total(items) {
+    define result = 0;
+    for (item in items) {
+        result = result + item;
+    }
+    return result;
+}
+
+define account = {
+    profile: {
+        name: "greenServeFE",
+        scores: [10, 20, 30]
+    }
+};
+
+account.profile.name = "greenServeFE VM";
+account.profile.scores[1] = 25;
+
+define answer = total(values);
+
+if (answer == 20 && account.profile.scores[1] == 25) {
+    print("GREEN_SERVE_FE_VM_TEST_PASS");
+} else {
+    print("GREEN_SERVE_FE_VM_TEST_FAIL");
+}
+
+print("Runtime value type: " + type(account));
+print("Computed total: " + str(answer));
