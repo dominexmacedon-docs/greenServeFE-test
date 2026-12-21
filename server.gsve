@@ -1,0 +1,121 @@
+# greenServeFE test website backend.
+# Static HTML is served by the native server module.
+# JSON routes use the gs_json native module and data/notes.json.
+
+import server;
+import gs_json;
+
+func server_health(req, res) {
+    define details = server.info();
+
+    res.json({
+        ok: true,
+        application: "greenServeFE test website",
+        runtime: "greenServeFE bytecode VM",
+        serverModule: details.version
+    });
+}
+
+func server_details(req, res) {
+    res.json(server.info());
+}
+
+func list_notes(req, res) {
+    define stored = server.read_file("data/notes.json");
+
+    if (stored == null) {
+        res.status(500);
+        res.json({ok: false, error: "The notes data file could not be read."});
+    } else {
+        if (gs_json.valid(stored)) {
+            define notes = gs_json.parse(stored);
+            res.json({ok: true, notes: notes});
+        } else {
+            res.status(500);
+            res.json({ok: false, error: "The notes data file contains invalid JSON."});
+        }
+    }
+}
+
+func create_note(req, res) {
+    if (req.isJson != true) {
+        res.status(415);
+        res.json({ok: false, error: "Send the request as application/json."});
+    } else {
+        if (req.bodySize <= 0 || req.bodySize > 12000) {
+            res.status(413);
+            res.json({ok: false, error: "The JSON request body is empty or too large."});
+        } else {
+            if (gs_json.valid(req.body)) {
+                define input = gs_json.parse(req.body);
+
+                if (type(input) != "object") {
+                    res.status(400);
+                    res.json({ok: false, error: "The JSON body must be an object."});
+                } else {
+                    if (type(input.title) != "string" || type(input.message) != "string") {
+                        res.status(400);
+                        res.json({ok: false, error: "Both title and message must be strings."});
+                    } else {
+                        if (len(input.title) == 0 || len(input.title) > 80 || len(input.message) == 0 || len(input.message) > 500) {
+                            res.status(400);
+                            res.json({ok: false, error: "Title must be 1-80 characters and message 1-500 characters."});
+                        } else {
+                            define stored = server.read_file("data/notes.json");
+
+                            if (stored == null || !gs_json.valid(stored)) {
+                                res.status(500);
+                                res.json({ok: false, error: "The notes data file is unavailable or invalid."});
+                            } else {
+                                define notes = gs_json.parse(stored);
+
+                                if (type(notes) != "array") {
+                                    res.status(500);
+                                    res.json({ok: false, error: "The notes data must be a JSON array."});
+                                } else {
+                                    define note = {
+                                        id: len(notes) + 1,
+                                        title: input.title,
+                                        message: input.message
+                                    };
+
+                                    push(notes, note);
+                                    define saved = server.write_file("data/notes.json", gs_json.stringify(notes));
+
+                                    if (saved == true) {
+                                        res.status(201);
+                                        res.json({ok: true, note: note});
+                                    } else {
+                                        res.status(500);
+                                        res.json({ok: false, error: "The note could not be saved."});
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                res.status(400);
+                res.json({ok: false, error: "The request body is not valid JSON."});
+            }
+        }
+    }
+}
+
+server.get("/api/health", server_health);
+server.get("/api/server-info", server_details);
+server.get("/api/notes", list_notes);
+server.post("/api/notes", create_note);
+
+print("greenServeFE test backend starting on 0.0.0.0:10000");
+
+server.serve(".", 10000, {
+    host: "0.0.0.0",
+    index: "index.html",
+    static: true,
+    workers: 1,
+    backlog: 128,
+    request_timeout: 30,
+    max_body_size: 16384,
+    max_keep_alive_requests: 100
+});
