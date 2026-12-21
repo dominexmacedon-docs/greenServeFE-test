@@ -1,7 +1,7 @@
 services:
   - type: web
-    name: greenservefe-test
+    name: greenservefe-messaging
     runtime: docker
     plan: free
-    healthCheckPath: /api/health
+    healthCheckPath: /health
     autoDeploy: true
