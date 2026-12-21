@@ -11,6 +11,7 @@ RUN apt-get update \
         ca-certificates \
         curl \
         unzip \
+        sudo \
         libcurl4 \
         libssl3 \
         zlib1g \
