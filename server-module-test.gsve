@@ -1,0 +1,20 @@
+# Verify the native HTTP server module and route callback registration.
+# This test registers a route but does not open a listening socket.
+
+import server;
+
+define details = server.info();
+
+func test_route(req, res) {
+    res.json({ok: true, message: "greenServeFE server module"});
+}
+
+server.get("/module-test", test_route);
+
+if (type(details) == "object" && details.version == "1.0.7") {
+    print("GREEN_SERVE_FE_SERVER_MODULE_TEST_PASS");
+} else {
+    print("GREEN_SERVE_FE_SERVER_MODULE_TEST_FAIL");
+}
+
+print("Server module version: " + details.version);
