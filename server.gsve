@@ -37,7 +37,7 @@ func valid_number(value) {
     }
 }
 
-func show_calculator(res, first, second, operation, result, message, expression) {
+func show_calculator(res, first, second, operation) {
     define add_selected = "";
     define subtract_selected = "";
     define multiply_selected = "";
@@ -67,23 +67,12 @@ func show_calculator(res, first, second, operation, result, message, expression)
         add_selected: add_selected,
         subtract_selected: subtract_selected,
         multiply_selected: multiply_selected,
-        divide_selected: divide_selected,
-        result: result,
-        message: message,
-        expression: expression
+        divide_selected: divide_selected
     });
 }
 
 func home(req, res) {
-    show_calculator(
-        res,
-        "",
-        "",
-        "add",
-        "",
-        "Enter two numbers, choose an operation, and calculate.",
-        "Your result will appear here."
-    );
+    show_calculator(res, "", "", "add");
 }
 
 func calculate(req, res) {
@@ -110,15 +99,13 @@ func calculate(req, res) {
     }
 
     if (!valid_number(first) || !valid_number(second)) {
-        show_calculator(
-            res,
-            first,
-            second,
-            operation,
-            "",
-            "Please enter two valid numbers. Use digits, an optional leading sign, and one decimal point.",
-            "Input validation failed."
-        );
+        res.render("result.html", {
+            first: first,
+            second: second,
+            expression: "Invalid input",
+            result: "",
+            message: "Please enter two valid numbers. Use digits, an optional leading sign, and one decimal point."
+        });
     } else {
         define a = num(first);
         define b = num(second);
@@ -153,43 +140,38 @@ func calculate(req, res) {
         }
 
         if (valid_operation) {
-            show_calculator(
-                res,
-                first,
-                second,
-                operation,
-                str(answer),
-                "Calculation completed by the greenServeFE VM.",
-                first + " " + symbol + " " + second + " = " + str(answer)
-            );
+            res.render("result.html", {
+                first: first,
+                second: second,
+                expression: first + " " + symbol + " " + second,
+                result: str(answer),
+                message: "Calculation completed by the greenServeFE VM."
+            });
         } else {
             if (operation == "divide" && b == 0) {
-                show_calculator(
-                    res,
-                    first,
-                    second,
-                    operation,
-                    "",
-                    "Division by zero is not allowed.",
-                    "Cannot divide by zero."
-                );
+                res.render("result.html", {
+                    first: first,
+                    second: second,
+                    expression: "Division by zero",
+                    result: "",
+                    message: "Division by zero is not allowed."
+                });
             } else {
-                show_calculator(
-                    res,
-                    first,
-                    second,
-                    "add",
-                    "",
-                    "Please choose a supported operation.",
-                    "Choose an operation to continue."
-                );
+                res.render("result.html", {
+                    first: first,
+                    second: second,
+                    expression: "Invalid operation",
+                    result: "",
+                    message: "Please choose a supported operation."
+                });
             }
         }
     }
 }
 
 server.get("/", home);
-server.post("/", calculate);
+server.get("/result", home);
+server.post("/result", calculate);
 
 print("greenServeFE Calculator starting on 0.0.0.0:3000");
 
