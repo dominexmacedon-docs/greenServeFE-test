@@ -1,18 +1,20 @@
-# greenServeFE Test Website
+# greenServeFE Calculator
 
-A small full-stack test application for the **greenServeFE bytecode VM** and its native **server** module. The website is served by greenServeFE itself; there is no Node.js, Python, PHP, or separate web framework in the application runtime.
+A server-rendered calculator built to test the **greenServeFE bytecode VM** and its native **server** module.
+
+All application logic is written in `server.gsve`. The GSVE program validates form input, performs arithmetic, and renders the result with the server's HTML template support. `index.html` is the display template; it contains no JavaScript calculation logic and makes no `fetch()` requests.
 
 ## What this repository tests
 
 - MacoraOne installation inside a Linux Docker image.
 - greenServeFE 1.0.8 execution of `.gsve` programs.
 - Native `server` module 1.0.7 and HTTP route callbacks.
-- Native `gs_json` module 1.0.1 for JSON parsing and serialization.
-- Static HTML delivery from the greenServeFE server.
-- GET and POST API routes.
-- Reading and writing a JSON data file from GSVE.
+- Native HTML form parsing through `req.form`.
+- Server-side template rendering through `res.render("index.html", data)`.
+- GET and form-encoded POST handling.
+- Addition, subtraction, multiplication, division, input validation, and division-by-zero handling.
 
-The reference implementation and language documentation are in [greenServeFE-build](https://github.com/dominexmacedon-docs/greenServeFE-build). That repository is used as the implementation reference; this repository contains only the test application and its deployment setup.
+The language, VM, and native module reference is [greenServeFE-build](https://github.com/dominexmacedon-docs/greenServeFE-build).
 
 ## Repository files
 
@@ -32,109 +34,59 @@ The reference implementation and language documentation are in [greenServeFE-bui
     └── notes.json
 ```
 
-## Installation inside Docker
+The older JSON module smoke-test files and `data/notes.json` remain in the repository for native module installation checks; the calculator application does not use them.
 
-The Dockerfile installs the MacoraOne installer using the supplied command:
+## How the calculator works
 
-```bash
-curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash
-```
+1. A browser opens `GET /`.
+2. The `home` route in `server.gsve` calls `res.render("index.html", data)`.
+3. The user enters two values and selects an operation in the HTML form.
+4. The browser submits a standard `application/x-www-form-urlencoded` `POST /` request.
+5. The native server exposes submitted fields as `req.form`.
+6. The GSVE `calculate` function validates the values and performs the arithmetic.
+7. GSVE calls `res.render` again, and the server returns the completed HTML page.
 
-It then installs the runtime and native modules:
-
-```bash
-one install greenServeFE
-one install server
-one install gs_json
-```
-
-The Docker build runs three GSVE smoke tests before the image can finish building.
+There is no browser-side calculator code, no JavaScript `fetch()`, and no JSON API dependency in the application flow. Template values are HTML-escaped by the native server renderer.
 
 ## Run locally with Docker
 
-You only need Docker installed on your computer:
-
 ```bash
 docker build -t greenservefe-test .
-docker run --rm -p 10000:10000 greenservefe-test
+docker run --rm -p 3000:3000 greenservefe-test
 ```
 
 Open:
 
-- Website: http://localhost:10000/
-- About: http://localhost:10000/about.html
-- Health check: http://localhost:10000/api/health
-- Server module information: http://localhost:10000/api/server-info
-- Notes API: http://localhost:10000/api/notes
+- Calculator: http://localhost:3000/
+- About: http://localhost:3000/about.html
 
-## Deploy publicly on Render
+## Deployment
 
-1. Open [Render](https://render.com/).
-2. Create a new **Blueprint** or **Web Service**.
-3. Select this public repository: `dominexmacedon-docs/greenServeFE-test`.
-4. Choose Docker if creating a Web Service manually. The repository already includes `Dockerfile` and `render.yaml`.
-5. Deploy. Render builds the image, runs the MacoraOne and module installation commands, and starts `greenServeFE server.gsve`.
-6. Render assigns the service a public HTTPS address on `onrender.com`.
-
-The application listens on `0.0.0.0:10000`, which is Render's default web-service port. If you change the service's port, update the port in `server.gsve` to match.
-
-## API
-
-### GET /api/health
-
-Returns the application name, runtime identity, and server-module version.
-
-### GET /api/server-info
-
-Returns the feature information reported by `server.info()`.
-
-### GET /api/notes
-
-Reads `data/notes.json` and returns its parsed contents.
-
-### POST /api/notes
-
-Accepts JSON:
-
-```json
-{
-  "title": "First test",
-  "message": "This record was saved by a greenServeFE route."
-}
-```
-
-The GSVE route validates the input, appends a record, serializes the array with `gs_json.stringify()`, and writes it to `data/notes.json`.
-
-## Important hosting limitation
-
-This is a testing application, not a production database. Render's free web services use an ephemeral filesystem and can sleep or restart. Records written to `data/notes.json` may be lost after a restart or redeploy. Do not store important or sensitive data here.
+The container listens on `0.0.0.0:3000`. The same Docker image can be deployed on a container host configured to route traffic to port `3000`.
 
 ## Runtime architecture
 
 ```text
 Browser
   |
-  | HTTPS
+  | standard HTML form POST
   v
-Render public URL
+Native greenServeFE server module
+  |
+  | req.form
+  v
+server.gsve
+  |
+  +-- input validation
+  +-- arithmetic
+  +-- template data
+  |
+  | res.render("index.html", data)
+  v
+index.html (display only)
   |
   v
-Docker container (Linux)
-  |
-  +-- greenServeFE 1.0.8 bytecode VM
-  |
-  +-- /usr/local/lib/modules/server.so
-  |
-  +-- /usr/local/lib/modules/gs_json.so
-  |
-  +-- greenServeFE server.gsve
-        |
-        +-- static HTML files
-        +-- GET /api/health
-        +-- GET /api/server-info
-        +-- GET /api/notes
-        +-- POST /api/notes
-        +-- data/notes.json
+Rendered HTML response
 ```
 
 **greenServeFE is developed by Dominex Macedon.**

@@ -3,170 +3,149 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10251d">
-  <title>greenServeFE — Live Backend Test</title>
+  <meta name="theme-color" content="#101b16">
+  <meta name="description" content="A calculator powered entirely by the greenServeFE bytecode virtual machine.">
+  <title>Calculator — greenServeFE</title>
   <style>
-    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #0b1511; color: #e8f1eb; }
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b120f;
+      color: #edf6ef;
+      font-synthesis: none;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 15% 0%, #173a2a 0, #0b1511 42rem); }
-    header { border-bottom: 1px solid #294337; background: #0b1511cc; }
-    .wrap { width: min(960px, calc(100% - 32px)); margin: auto; }
-    nav { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 16px; }
-    nav a, a { color: #79d6a0; text-decoration: none; }
-    nav a:hover, a:hover { text-decoration: underline; }
-    .brand { font-weight: 800; letter-spacing: .02em; color: #effff3; }
-    main { padding: 56px 0 80px; }
-    .eyebrow { color: #86d9a5; text-transform: uppercase; letter-spacing: .16em; font-size: .75rem; font-weight: 700; }
-    h1 { font-size: clamp(2.3rem, 7vw, 4.5rem); line-height: 1.02; margin: 12px 0 18px; letter-spacing: -.05em; }
-    .intro { max-width: 660px; color: #b9cabe; font-size: 1.1rem; line-height: 1.7; }
-    .status { display: inline-flex; align-items: center; gap: 9px; margin: 24px 0 32px; padding: 9px 13px; border: 1px solid #315a42; border-radius: 999px; background: #12271b; color: #baf2c9; font-size: .9rem; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #54d987; box-shadow: 0 0 12px #54d987; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    .panel { border: 1px solid #294337; border-radius: 18px; background: #101e17; padding: 22px; box-shadow: 0 18px 60px #0002; }
-    h2 { font-size: 1.2rem; margin: 0 0 14px; }
-    label { display: block; color: #b9cabe; font-size: .9rem; margin: 12px 0 6px; }
-    input, textarea { width: 100%; border: 1px solid #385447; border-radius: 10px; background: #09120e; color: #effff3; padding: 12px; font: inherit; }
-    textarea { min-height: 110px; resize: vertical; }
-    button { margin-top: 14px; border: 0; border-radius: 10px; background: #79d6a0; color: #092015; font: inherit; font-weight: 800; padding: 12px 17px; cursor: pointer; }
-    button:hover { background: #9ce8b8; }
-    button:disabled { opacity: .6; cursor: wait; }
-    .muted { color: #9aafa1; font-size: .9rem; line-height: 1.6; }
-    #message { min-height: 24px; color: #9ce8b8; font-size: .9rem; margin-top: 10px; }
-    #notes { display: grid; gap: 10px; }
-    .note { border: 1px solid #294337; border-radius: 12px; padding: 13px; background: #0b1711; }
-    .note strong { display: block; margin-bottom: 5px; }
-    .note p { margin: 0; color: #b9cabe; white-space: pre-wrap; overflow-wrap: anywhere; }
-    footer { border-top: 1px solid #294337; padding: 22px 0; color: #8fa597; font-size: .85rem; }
-    code { color: #a6e9bb; }
-    @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } main { padding-top: 38px; } }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% -15%, #244b35 0, transparent 42rem),
+        #0b120f;
+    }
+    a { color: #a2e8b5; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .shell { width: min(760px, calc(100% - 32px)); margin: 0 auto; }
+    header { border-bottom: 1px solid #263c2e; background: #0b120fcc; }
+    nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { color: #f1fff4; font-weight: 850; letter-spacing: .02em; }
+    main { padding: 64px 0 76px; }
+    .eyebrow { color: #8bdba2; font-size: .76rem; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+    h1 { margin: 12px 0; font-size: clamp(2.7rem, 8vw, 5rem); line-height: .98; letter-spacing: -.065em; }
+    .intro { max-width: 590px; color: #b8c9bd; line-height: 1.7; font-size: 1.05rem; }
+    .calculator {
+      margin-top: 34px;
+      padding: clamp(20px, 5vw, 34px);
+      border: 1px solid #304a38;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #14231a, #101a14);
+      box-shadow: 0 28px 90px #0005;
+    }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    label { display: block; margin: 0 0 8px; color: #c2d2c6; font-size: .9rem; font-weight: 650; }
+    input, select {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 14px;
+      border: 1px solid #3b5945;
+      border-radius: 11px;
+      outline: none;
+      background: #0b1510;
+      color: #f2fff4;
+      font: inherit;
+    }
+    input:focus, select:focus { border-color: #91dfaa; box-shadow: 0 0 0 3px #91dfaa22; }
+    .operation { margin-top: 19px; }
+    button {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 22px;
+      border: 0;
+      border-radius: 11px;
+      background: #8de0a7;
+      color: #102016;
+      font: inherit;
+      font-weight: 850;
+      cursor: pointer;
+    }
+    button:hover { background: #a9efbb; }
+    .result-panel {
+      margin-top: 22px;
+      padding: 20px;
+      border: 1px solid #34523e;
+      border-radius: 14px;
+      background: #0b1710;
+    }
+    .result-label { color: #91dba7; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .expression { margin: 10px 0 0; color: #f4fff6; font-size: clamp(1.35rem, 4vw, 2rem); font-weight: 750; overflow-wrap: anywhere; }
+    .result-value { margin: 12px 0 0; color: #a9edbb; font-size: 1.05rem; overflow-wrap: anywhere; }
+    .message { min-height: 24px; margin: 15px 0 0; color: #b5c9ba; font-size: .9rem; line-height: 1.5; }
+    .note { margin-top: 20px; color: #91a798; font-size: .84rem; line-height: 1.65; }
+    footer { border-top: 1px solid #263c2e; padding: 22px 0; color: #8fa395; font-size: .84rem; }
+    @media (max-width: 560px) {
+      main { padding-top: 44px; }
+      .field-grid { grid-template-columns: 1fr; }
+      nav { min-height: 60px; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <div class="wrap">
+    <div class="shell">
       <nav>
         <a class="brand" href="/">greenServeFE</a>
-        <a href="/about.html">About this test</a>
+        <a href="/about.html">About this calculator</a>
       </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <div class="eyebrow">Live Linux backend test</div>
-    <h1>Your website is running on greenServeFE.</h1>
-    <p class="intro">This page is served by the native greenServeFE HTTP server module. Its routes execute GSVE functions inside the bytecode virtual machine, and the notes demo stores records in a JSON file.</p>
+  <main class="shell">
+    <div class="eyebrow">A server-rendered application</div>
+    <h1>Calculator.</h1>
+    <p class="intro">A simple calculator with a native greenServeFE backend. Submit the form and the GSVE program validates the values, performs the calculation, and renders this page again with the result.</p>
 
-    <div class="status"><span class="dot"></span><span id="health">Checking backend status…</span></div>
+    <section class="calculator" aria-labelledby="calculator-title">
+      <h2 id="calculator-title">Calculate</h2>
+      <form action="/" method="post" autocomplete="off">
+        <div class="field-grid">
+          <div>
+            <label for="first">First number</label>
+            <input id="first" name="first" type="text" inputmode="decimal"
+                   pattern="[+-]?[0-9]+([.][0-9]+)?"
+                   maxlength="32" value="{{first}}" placeholder="e.g. 125.5" required>
+          </div>
+          <div>
+            <label for="second">Second number</label>
+            <input id="second" name="second" type="text" inputmode="decimal"
+                   pattern="[+-]?[0-9]+([.][0-9]+)?"
+                   maxlength="32" value="{{second}}" placeholder="e.g. 24" required>
+          </div>
+        </div>
 
-    <div class="grid">
-      <section class="panel">
-        <h2>Save a test note</h2>
-        <p class="muted">Submit a record to the GSVE POST route. The backend validates the JSON and writes it to <code>data/notes.json</code>.</p>
-        <form id="note-form">
-          <label for="title">Title</label>
-          <input id="title" name="title" maxlength="80" required placeholder="My first greenServeFE test">
-          <label for="note-message">Message</label>
-          <textarea id="note-message" name="message" maxlength="500" required placeholder="This request was handled by a GSVE backend."></textarea>
-          <button id="submit" type="submit">Save note</button>
-        </form>
-        <div id="message" role="status" aria-live="polite"></div>
-      </section>
+        <div class="operation">
+          <label for="operation">Operation</label>
+          <select id="operation" name="operation">
+            <option value="add" {{add_selected}}>Addition (+)</option>
+            <option value="subtract" {{subtract_selected}}>Subtraction (−)</option>
+            <option value="multiply" {{multiply_selected}}>Multiplication (×)</option>
+            <option value="divide" {{divide_selected}}>Division (÷)</option>
+          </select>
+        </div>
 
-      <section class="panel">
-        <h2>Saved notes</h2>
-        <p class="muted">Loaded from the JSON file through <code>GET /api/notes</code>.</p>
-        <div id="notes"><p class="muted">Loading notes…</p></div>
-      </section>
-    </div>
+        <button type="submit">Calculate result</button>
+      </form>
 
-    <section class="panel" style="margin-top:18px">
-      <h2>Backend endpoints</h2>
-      <p class="muted"><a href="/api/health"><code>/api/health</code></a> · <a href="/api/server-info"><code>/api/server-info</code></a> · <a href="/api/notes"><code>/api/notes</code></a></p>
+      <div class="result-panel" aria-live="polite">
+        <div class="result-label">Calculation</div>
+        <p class="expression">{{expression}}</p>
+        <p class="result-value">{{result}}</p>
+      </div>
+      <p class="message" role="status">{{message}}</p>
+      <p class="note">No browser-side calculation and no JavaScript fetch requests. This form uses a standard HTTP POST, and the greenServeFE server renders the response from this HTML template.</p>
     </section>
   </main>
 
   <footer>
-    <div class="wrap">greenServeFE is developed by Dominex Macedon. This is a demonstration deployment.</div>
+    <div class="shell">greenServeFE is developed by Dominex Macedon.</div>
   </footer>
-
-  <script>
-    const health = document.querySelector("#health");
-    const notesBox = document.querySelector("#notes");
-    const form = document.querySelector("#note-form");
-    const message = document.querySelector("#message");
-    const submit = document.querySelector("#submit");
-
-    async function loadHealth() {
-      try {
-        const response = await fetch("/api/health");
-        const data = await response.json();
-        health.textContent = response.ok && data.ok
-          ? "Backend online · server module " + data.serverModule
-          : "Backend responded with an error";
-      } catch {
-        health.textContent = "Backend status unavailable";
-      }
-    }
-
-    function renderNotes(notes) {
-      notesBox.replaceChildren();
-      if (!notes.length) {
-        const empty = document.createElement("p");
-        empty.className = "muted";
-        empty.textContent = "No notes yet. Submit the first one.";
-        notesBox.append(empty);
-      } else {
-        for (const note of notes) {
-          const article = document.createElement("article");
-          article.className = "note";
-          const title = document.createElement("strong");
-          title.textContent = "#" + note.id + " · " + note.title;
-          const body = document.createElement("p");
-          body.textContent = note.message;
-          article.append(title, body);
-          notesBox.append(article);
-        }
-      }
-    }
-
-    async function loadNotes() {
-      try {
-        const response = await fetch("/api/notes");
-        const data = await response.json();
-        if (!response.ok || !data.ok) throw new Error(data.error || "Could not load notes");
-        renderNotes(data.notes);
-      } catch (error) {
-        notesBox.textContent = error.message;
-      }
-    }
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      submit.disabled = true;
-      message.textContent = "Saving…";
-      try {
-        const response = await fetch("/api/notes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: document.querySelector("#title").value,
-            message: document.querySelector("#note-message").value
-          })
-        });
-        const data = await response.json();
-        if (!response.ok || !data.ok) throw new Error(data.error || "Save failed");
-        form.reset();
-        message.textContent = "Saved by the greenServeFE backend.";
-        await loadNotes();
-      } catch (error) {
-        message.textContent = error.message;
-      } finally {
-        submit.disabled = false;
-      }
-    });
-
-    loadHealth();
-    loadNotes();
-  </script>
 </body>
 </html>

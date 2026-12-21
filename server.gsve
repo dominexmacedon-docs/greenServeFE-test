@@ -1,113 +1,197 @@
-# greenServeFE test website backend.
-# Static HTML is served by the native server module.
-# JSON routes use the gs_json native module and data/notes.json.
+# greenServeFE Calculator
+# All calculation and request handling stays inside the GSVE VM.
+# The HTML template is only the display layer.
 
 import server;
-import gs_json;
 
-func server_health(req, res) {
-    define details = server.info();
-
-    res.json({
-        ok: true,
-        application: "greenServeFE test website",
-        runtime: "greenServeFE bytecode VM",
-        serverModule: details.version
-    });
-}
-
-func server_details(req, res) {
-    res.json(server.info());
-}
-
-func list_notes(req, res) {
-    define stored = server.read_file("data/notes.json");
-
-    if (stored == null) {
-        res.status(500);
-        res.json({ok: false, error: "The notes data file could not be read."});
+func valid_number(value) {
+    if (type(value) != "string" || len(value) == 0 || len(value) > 32) {
+        return false;
     } else {
-        if (gs_json.valid(stored)) {
-            define notes = gs_json.parse(stored);
-            res.json({ok: true, notes: notes});
+        define digits = 0;
+        define decimal_points = 0;
+        define position = 0;
+
+        for (character in value) {
+            if (character >= "0" && character <= "9") {
+                digits = digits + 1;
+            } else {
+                if (character == "." && decimal_points == 0) {
+                    decimal_points = decimal_points + 1;
+                } else {
+                    if ((character == "-" || character == "+") && position == 0) {
+                        position = position + 1;
+                    } else {
+                        return false;
+                    }
+                }
+            }
+            position = position + 1;
+        }
+
+        if (digits > 0) {
+            return true;
         } else {
-            res.status(500);
-            res.json({ok: false, error: "The notes data file contains invalid JSON."});
+            return false;
         }
     }
 }
 
-func create_note(req, res) {
-    if (req.isJson != true) {
-        res.status(415);
-        res.json({ok: false, error: "Send the request as application/json."});
+func show_calculator(res, first, second, operation, result, message, expression) {
+    define add_selected = "";
+    define subtract_selected = "";
+    define multiply_selected = "";
+    define divide_selected = "";
+
+    if (operation == "add") {
+        add_selected = "selected";
     } else {
-        if (req.bodySize <= 0 || req.bodySize > 12000) {
-            res.status(413);
-            res.json({ok: false, error: "The JSON request body is empty or too large."});
+        if (operation == "subtract") {
+            subtract_selected = "selected";
         } else {
-            if (gs_json.valid(req.body)) {
-                define input = gs_json.parse(req.body);
-
-                if (type(input) != "object") {
-                    res.status(400);
-                    res.json({ok: false, error: "The JSON body must be an object."});
+            if (operation == "multiply") {
+                multiply_selected = "selected";
+            } else {
+                if (operation == "divide") {
+                    divide_selected = "selected";
                 } else {
-                    if (type(input.title) != "string" || type(input.message) != "string") {
-                        res.status(400);
-                        res.json({ok: false, error: "Both title and message must be strings."});
-                    } else {
-                        if (len(input.title) == 0 || len(input.title) > 80 || len(input.message) == 0 || len(input.message) > 500) {
-                            res.status(400);
-                            res.json({ok: false, error: "Title must be 1-80 characters and message 1-500 characters."});
+                    add_selected = "selected";
+                }
+            }
+        }
+    }
+
+    res.render("index.html", {
+        first: first,
+        second: second,
+        add_selected: add_selected,
+        subtract_selected: subtract_selected,
+        multiply_selected: multiply_selected,
+        divide_selected: divide_selected,
+        result: result,
+        message: message,
+        expression: expression
+    });
+}
+
+func home(req, res) {
+    show_calculator(
+        res,
+        "",
+        "",
+        "add",
+        "",
+        "Enter two numbers, choose an operation, and calculate.",
+        "Your result will appear here."
+    );
+}
+
+func calculate(req, res) {
+    define first = req.form.first;
+    define second = req.form.second;
+    define operation = req.form.operation;
+
+    if (type(first) != "string") {
+        first = "";
+    } else {
+        first = first;
+    }
+
+    if (type(second) != "string") {
+        second = "";
+    } else {
+        second = second;
+    }
+
+    if (type(operation) != "string") {
+        operation = "add";
+    } else {
+        operation = operation;
+    }
+
+    if (!valid_number(first) || !valid_number(second)) {
+        show_calculator(
+            res,
+            first,
+            second,
+            operation,
+            "",
+            "Please enter two valid numbers. Use digits, an optional leading sign, and one decimal point.",
+            "Input validation failed."
+        );
+    } else {
+        define a = num(first);
+        define b = num(second);
+        define answer = 0;
+        define symbol = "";
+        define valid_operation = true;
+
+        if (operation == "add") {
+            answer = a + b;
+            symbol = "+";
+        } else {
+            if (operation == "subtract") {
+                answer = a - b;
+                symbol = "−";
+            } else {
+                if (operation == "multiply") {
+                    answer = a * b;
+                    symbol = "×";
+                } else {
+                    if (operation == "divide") {
+                        if (b == 0) {
+                            valid_operation = false;
                         } else {
-                            define stored = server.read_file("data/notes.json");
-
-                            if (stored == null || !gs_json.valid(stored)) {
-                                res.status(500);
-                                res.json({ok: false, error: "The notes data file is unavailable or invalid."});
-                            } else {
-                                define notes = gs_json.parse(stored);
-
-                                if (type(notes) != "array") {
-                                    res.status(500);
-                                    res.json({ok: false, error: "The notes data must be a JSON array."});
-                                } else {
-                                    define note = {
-                                        id: len(notes) + 1,
-                                        title: input.title,
-                                        message: input.message
-                                    };
-
-                                    push(notes, note);
-                                    define saved = server.write_file("data/notes.json", gs_json.stringify(notes));
-
-                                    if (saved == true) {
-                                        res.status(201);
-                                        res.json({ok: true, note: note});
-                                    } else {
-                                        res.status(500);
-                                        res.json({ok: false, error: "The note could not be saved."});
-                                    }
-                                }
-                            }
+                            answer = a / b;
+                            symbol = "÷";
                         }
+                    } else {
+                        valid_operation = false;
                     }
                 }
+            }
+        }
+
+        if (valid_operation) {
+            show_calculator(
+                res,
+                first,
+                second,
+                operation,
+                str(answer),
+                "Calculation completed by the greenServeFE VM.",
+                first + " " + symbol + " " + second + " = " + str(answer)
+            );
+        } else {
+            if (operation == "divide" && b == 0) {
+                show_calculator(
+                    res,
+                    first,
+                    second,
+                    operation,
+                    "",
+                    "Division by zero is not allowed.",
+                    "Cannot divide by zero."
+                );
             } else {
-                res.status(400);
-                res.json({ok: false, error: "The request body is not valid JSON."});
+                show_calculator(
+                    res,
+                    first,
+                    second,
+                    "add",
+                    "",
+                    "Please choose a supported operation.",
+                    "Choose an operation to continue."
+                );
             }
         }
     }
 }
 
-server.get("/api/health", server_health);
-server.get("/api/server-info", server_details);
-server.get("/api/notes", list_notes);
-server.post("/api/notes", create_note);
+server.get("/", home);
+server.post("/", calculate);
 
-print("greenServeFE test backend starting on 0.0.0.0:3000");
+print("greenServeFE Calculator starting on 0.0.0.0:3000");
 
 server.serve(".", 3000, {
     host: "0.0.0.0",

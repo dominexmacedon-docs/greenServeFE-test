@@ -1,4 +1,4 @@
-name: Build greenServeFE test container
+name: Build greenServeFE calculator test
 
 on:
   push:
@@ -11,16 +11,16 @@ permissions:
 
 jobs:
   docker-build:
-    name: Install runtime and verify GSVE application
+    name: Install runtime and verify GSVE calculator
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out test repository
+      - name: Check out calculator repository
         uses: actions/checkout@v4
 
       - name: Build Docker image and run GSVE smoke tests
         run: docker build --pull -t greenservefe-test .
 
-      - name: Start server and test public HTTP routes
+      - name: Start server and test server-rendered calculator
         shell: bash
         run: |
           set -euo pipefail
@@ -32,23 +32,39 @@ jobs:
           trap cleanup EXIT
 
           curl --fail --silent --show-error --retry 25 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:3000/api/health -o /tmp/greenservefe-health.json
-          grep -q '"ok":true' /tmp/greenservefe-health.json
-          grep -q '"serverModule":"1.0.7"' /tmp/greenservefe-health.json
+            http://127.0.0.1:3000/ -o /tmp/greenservefe-calculator.html
+          grep -q 'Calculator\.' /tmp/greenservefe-calculator.html
+          grep -q 'name="first"' /tmp/greenservefe-calculator.html
+          ! grep -qi 'fetch(' /tmp/greenservefe-calculator.html
 
-          curl --fail --silent --show-error http://127.0.0.1:3000/ \
-            | grep -q 'Your website is running on greenServeFE'
           curl --fail --silent --show-error http://127.0.0.1:3000/about.html \
-            | grep -q 'About this greenServeFE deployment'
+            | grep -q 'Built with greenServeFE'
 
           curl --fail --silent --show-error \
             -X POST \
-            -H 'Content-Type: application/json' \
-            --data '{"title":"CI note","message":"Saved by the HTTP integration test"}' \
-            http://127.0.0.1:3000/api/notes \
-            | grep -q '"ok":true'
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode 'first=12' \
+            --data-urlencode 'second=8' \
+            --data-urlencode 'operation=add' \
+            http://127.0.0.1:3000/ -o /tmp/greenservefe-add.html
+          grep -q '12 + 8 = 20' /tmp/greenservefe-add.html
 
-          curl --fail --silent --show-error http://127.0.0.1:3000/api/notes \
-            | grep -q 'CI note'
+          curl --fail --silent --show-error \
+            -X POST \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode 'first=9' \
+            --data-urlencode 'second=3' \
+            --data-urlencode 'operation=divide' \
+            http://127.0.0.1:3000/ -o /tmp/greenservefe-divide.html
+          grep -q '9 ÷ 3 = 3' /tmp/greenservefe-divide.html
 
-          echo "GREEN_SERVE_FE_HTTP_INTEGRATION_TEST_PASS"
+          curl --fail --silent --show-error \
+            -X POST \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode 'first=5' \
+            --data-urlencode 'second=0' \
+            --data-urlencode 'operation=divide' \
+            http://127.0.0.1:3000/ -o /tmp/greenservefe-zero.html
+          grep -q 'Division by zero is not allowed' /tmp/greenservefe-zero.html
+
+          echo "GREEN_SERVE_FE_CALCULATOR_HTTP_TEST_PASS"
