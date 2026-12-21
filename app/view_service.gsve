@@ -51,7 +51,7 @@ func people(res, user, users, error) {
     });
 }
 
-func conversation(res, user, recipient, messages, error) {
+func conversation(res, user, recipient, messages, error, conversation_id) {
     define rows = "";
     for (message in messages) {
         define own_class = "received";
@@ -75,7 +75,7 @@ func conversation(res, user, recipient, messages, error) {
     res.render("conversation.html", {
         user_name: safe(user.name),
         recipient_name: safe(recipient.name),
-        conversation_id: safe(messages.conversation_id),
+        conversation_id: safe(conversation_id),
         messages_html: rows,
         error: safe(error)
     });
