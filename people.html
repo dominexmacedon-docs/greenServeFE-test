@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People | greenServeFE Messaging</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/inbox">greenServeFE Messaging</a>
+  <nav><a href="/inbox">Inbox</a><form method="post" action="/logout"><button class="quiet" type="submit">Sign out</button></form></nav>
+</header>
+<main class="page">
+  <section class="page-heading"><div><p class="eyebrow">DIRECT MESSAGES</p><h1>People</h1><p class="muted">Choose an account to start a conversation.</p></div></section>
+  <p class="error">{{error}}</p>
+  <section class="people-list">{{people_html}}</section>
+</main>
+</body>
+</html>
