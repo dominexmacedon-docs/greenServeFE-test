@@ -107,9 +107,9 @@ server.get("/api/server-info", server_details);
 server.get("/api/notes", list_notes);
 server.post("/api/notes", create_note);
 
-print("greenServeFE test backend starting on 0.0.0.0:10000");
+print("greenServeFE test backend starting on 0.0.0.0:3000");
 
-server.serve(".", 10000, {
+server.serve(".", 3000, {
     host: "0.0.0.0",
     index: "index.html",
     static: true,
