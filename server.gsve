@@ -1,187 +1,220 @@
-# greenServeFE Calculator
-# All calculation and request handling stays inside the GSVE VM.
-# The HTML template is only the display layer.
-
+# greenServeFE direct messaging web application.
+# Business logic is split into local GSVE source modules.
 import server;
-
-func valid_number(value) {
-    if (type(value) != "string" || len(value) == 0 || len(value) > 32) {
-        return false;
-    } else {
-        define digits = 0;
-        define decimal_points = 0;
-        define position = 0;
-
-        for (character in value) {
-            if (character >= "0" && character <= "9") {
-                digits = digits + 1;
-            } else {
-                if (character == "." && decimal_points == 0) {
-                    decimal_points = decimal_points + 1;
-                } else {
-                    if ((character == "-" || character == "+") && position == 0) {
-                        position = position + 1;
-                    } else {
-                        return false;
-                    }
-                }
-            }
-            position = position + 1;
-        }
-
-        if (digits > 0) {
-            return true;
-        } else {
-            return false;
-        }
-    }
-}
-
-func show_calculator(res, first, second, operation) {
-    define add_selected = "";
-    define subtract_selected = "";
-    define multiply_selected = "";
-    define divide_selected = "";
-
-    if (operation == "add") {
-        add_selected = "selected";
-    } else {
-        if (operation == "subtract") {
-            subtract_selected = "selected";
-        } else {
-            if (operation == "multiply") {
-                multiply_selected = "selected";
-            } else {
-                if (operation == "divide") {
-                    divide_selected = "selected";
-                } else {
-                    add_selected = "selected";
-                }
-            }
-        }
-    }
-
-    res.render("index.html", {
-        first: first,
-        second: second,
-        add_selected: add_selected,
-        subtract_selected: subtract_selected,
-        multiply_selected: multiply_selected,
-        divide_selected: divide_selected
-    });
-}
+import ./app/auth_service.gsve;
+import ./app/message_service.gsve;
+import ./app/view_service.gsve;
 
 func home(req, res) {
-    show_calculator(res, "", "", "add");
+    define user = auth_service.current_user(req);
+    if (type(user) == "object") {
+        res.redirect("/inbox");
+    } else {
+        res.redirect("/login");
+    }
 }
 
-func calculate(req, res) {
-    define first = req.form.first;
-    define second = req.form.second;
-    define operation = req.form.operation;
-
-    if (type(first) != "string") {
-        first = "";
+func login_page(req, res) {
+    define user = auth_service.current_user(req);
+    if (type(user) == "object") {
+        res.redirect("/inbox");
     } else {
-        first = first;
+        view_service.login(res, "");
     }
+}
 
-    if (type(second) != "string") {
-        second = "";
+func login_action(req, res) {
+    define email = req.form.email;
+    define password = req.form.password;
+    if (type(email) != "string" || type(password) != "string") {
+        view_service.login(res, "Enter your email and password.");
     } else {
-        second = second;
-    }
-
-    if (type(operation) != "string") {
-        operation = "add";
-    } else {
-        operation = operation;
-    }
-
-    if (!valid_number(first) || !valid_number(second)) {
-        res.render("result.html", {
-            first: first,
-            second: second,
-            expression: "Invalid input",
-            result: "",
-            message: "Please enter two valid numbers. Use digits, an optional leading sign, and one decimal point."
-        });
-    } else {
-        define a = num(first);
-        define b = num(second);
-        define answer = 0;
-        define symbol = "";
-        define valid_operation = true;
-
-        if (operation == "add") {
-            answer = a + b;
-            symbol = "+";
-        } else {
-            if (operation == "subtract") {
-                answer = a - b;
-                symbol = "−";
+        define result = auth_service.login_user(email, password);
+        if (result.ok) {
+            define cookie = "gs_session=" + result.token +
+                "; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800";
+            define forwarded = req.headers["X-Forwarded-Proto"];
+            if (forwarded == "https") {
+                cookie = cookie + "; Secure";
             } else {
-                if (operation == "multiply") {
-                    answer = a * b;
-                    symbol = "×";
+                cookie = cookie;
+            }
+            res.set("Set-Cookie", cookie);
+            res.redirect("/inbox");
+        } else {
+            view_service.login(res, result.error);
+        }
+    }
+}
+
+func register_page(req, res) {
+    define user = auth_service.current_user(req);
+    if (type(user) == "object") {
+        res.redirect("/inbox");
+    } else {
+        view_service.register(res, "");
+    }
+}
+
+func register_action(req, res) {
+    define name = req.form.name;
+    define email = req.form.email;
+    define password = req.form.password;
+    if (type(name) != "string" || type(email) != "string" ||
+        type(password) != "string") {
+        view_service.register(res, "Complete all fields.");
+    } else {
+        define result = auth_service.register_user(name, email, password);
+        if (result.ok) {
+            define session = auth_service.login_user(email, password);
+            if (session.ok) {
+                define cookie = "gs_session=" + session.token +
+                    "; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800";
+                define forwarded = req.headers["X-Forwarded-Proto"];
+                if (forwarded == "https") {
+                    cookie = cookie + "; Secure";
                 } else {
-                    if (operation == "divide") {
-                        if (b == 0) {
-                            valid_operation = false;
-                        } else {
-                            answer = a / b;
-                            symbol = "÷";
-                        }
-                    } else {
-                        valid_operation = false;
-                    }
+                    cookie = cookie;
+                }
+                res.set("Set-Cookie", cookie);
+                res.redirect("/inbox");
+            } else {
+                view_service.login(res, session.error);
+            }
+        } else {
+            view_service.register(res, result.error);
+        }
+    }
+}
+
+func inbox_page(req, res) {
+    define user = auth_service.current_user(req);
+    if (type(user) != "object") {
+        res.redirect("/login");
+    } else {
+        view_service.inbox(res, user, message_service.conversations_for(user.id));
+    }
+}
+
+func people_page(req, res) {
+    define user = auth_service.current_user(req);
+    if (type(user) != "object") {
+        res.redirect("/login");
+    } else {
+        view_service.people(res, user, auth_service.all_users(user.id), "");
+    }
+}
+
+func start_conversation(req, res) {
+    define user = auth_service.current_user(req);
+    if (type(user) != "object") {
+        res.redirect("/login");
+    } else {
+        define recipient_id = req.form.recipient_id;
+        if (type(recipient_id) != "string") {
+            view_service.people(res, user, auth_service.all_users(user.id),
+                "Choose a person to message.");
+        } else {
+            define result = message_service.start_conversation(user.id, recipient_id);
+            if (result.ok) {
+                res.redirect("/conversation?id=" + result.conversation.id);
+            } else {
+                view_service.people(res, user, auth_service.all_users(user.id), result.error);
+            }
+        }
+    }
+}
+
+func conversation_page(req, res) {
+    define user = auth_service.current_user(req);
+    if (type(user) != "object") {
+        res.redirect("/login");
+    } else {
+        define conversation_id = req.query.id;
+        if (type(conversation_id) != "string") {
+            res.redirect("/inbox");
+        } else {
+            define recipient = message_service.recipient_for(user.id, conversation_id);
+            define messages = message_service.messages_for(user.id, conversation_id);
+            if (type(recipient) != "object" || type(messages) != "array") {
+                res.status(404);
+                res.render("not-found.html", {user_name: view_service.safe(user.name)});
+            } else {
+                view_service.conversation(res, user, recipient, messages, "", conversation_id);
+            }
+        }
+    }
+}
+
+func send_message(req, res) {
+    define user = auth_service.current_user(req);
+    if (type(user) != "object") {
+        res.redirect("/login");
+    } else {
+        define conversation_id = req.form.conversation_id;
+        define body = req.form.body;
+        if (type(conversation_id) != "string" || type(body) != "string") {
+            res.redirect("/inbox");
+        } else {
+            define result = message_service.send_message(user.id, conversation_id, body);
+            if (result.ok) {
+                res.redirect("/conversation?id=" + conversation_id);
+            } else {
+                define recipient = message_service.recipient_for(user.id, conversation_id);
+                define messages = message_service.messages_for(user.id, conversation_id);
+                if (type(recipient) == "object" && type(messages) == "array") {
+                    view_service.conversation(res, user, recipient, messages, result.error, conversation_id);
+                } else {
+                    res.redirect("/inbox");
                 }
             }
         }
-
-        if (valid_operation) {
-            res.render("result.html", {
-                first: first,
-                second: second,
-                expression: first + " " + symbol + " " + second,
-                result: str(answer),
-                message: "Calculation completed by the greenServeFE VM."
-            });
-        } else {
-            if (operation == "divide" && b == 0) {
-                res.render("result.html", {
-                    first: first,
-                    second: second,
-                    expression: "Division by zero",
-                    result: "",
-                    message: "Division by zero is not allowed."
-                });
-            } else {
-                res.render("result.html", {
-                    first: first,
-                    second: second,
-                    expression: "Invalid operation",
-                    result: "",
-                    message: "Please choose a supported operation."
-                });
-            }
-        }
     }
+}
+
+func logout_action(req, res) {
+    define token = req.cookies.gs_session;
+    auth_service.logout_user(token);
+    res.set("Set-Cookie", "gs_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+    res.redirect("/login");
+}
+
+func stylesheet(req, res) {
+    res.type("text/css");
+    res.sendFile("style.css");
+}
+
+func health(req, res) {
+    res.json({ok: true, application: "greenServeFE Messaging"});
 }
 
 server.get("/", home);
-server.get("/result", home);
-server.post("/result", calculate);
+server.get("/login", login_page);
+server.post("/login", login_action);
+server.get("/register", register_page);
+server.post("/register", register_action);
+server.get("/inbox", inbox_page);
+server.get("/people", people_page);
+server.post("/conversation", start_conversation);
+server.get("/conversation", conversation_page);
+server.post("/message", send_message);
+server.post("/logout", logout_action);
+server.get("/health", health);
+server.get("/style.css", stylesheet);
 
-print("greenServeFE Calculator starting on 0.0.0.0:3000");
-
+print("greenServeFE Messaging starting on port 3000");
 server.serve(".", 3000, {
     host: "0.0.0.0",
     index: "index.html",
-    static: true,
+    static: false,
     workers: 1,
     backlog: 128,
     request_timeout: 30,
     max_body_size: 16384,
-    max_keep_alive_requests: 100
+    max_keep_alive_requests: 200,
+    headers: {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "X-Frame-Options": "DENY"
+    }
 });
