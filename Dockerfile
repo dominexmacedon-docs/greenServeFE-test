@@ -4,7 +4,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV GREENSERVE_MODULE_PATH=/usr/local/lib/modules
-ENV PORT=10000
+ENV PORT=3000
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -62,6 +62,6 @@ RUN chmod +x /app/start.sh \
     && greenServeFE json-test.gsve \
     && rm -f /app/data/.build-check.json
 
-EXPOSE 10000
+EXPOSE 3000
 
 CMD ["/app/start.sh"]
