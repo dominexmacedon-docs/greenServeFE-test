@@ -39,7 +39,7 @@ jobs:
           ! grep -Eqi '[←→➜➡️]' /tmp/greenservefe-calculator.html
 
           curl --fail --silent --show-error http://127.0.0.1:3000/about.html \
-            | grep -q 'About this calculator'
+            | grep -q '<h1>About</h1>'
 
           curl --fail --silent --show-error \
             -X POST \
