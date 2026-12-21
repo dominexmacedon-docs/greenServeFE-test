@@ -20,7 +20,7 @@
 </head>
 <body>
   <main>
-    <a href="/">← Back to calculator</a>
+    <a href="/">Back to calculator</a>
     <h1>Built with greenServeFE.</h1>
     <p>This calculator demonstrates a server-rendered application running on the greenServeFE bytecode virtual machine. The browser displays HTML and submits a normal form. It does not calculate values or call a JSON API.</p>
     <section>
@@ -28,13 +28,14 @@
       <ul>
         <li><code>server.gsve</code> — validates form fields, selects the operation, performs arithmetic, and supplies template values.</li>
         <li><code>server</code> native module — handles HTTP routes, form parsing, and template rendering.</li>
-        <li><code>index.html</code> — displays the calculator form and the values rendered by GSVE.</li>
+        <li><code>index.html</code> — displays the calculator form.</li>
+        <li><code>result.html</code> — displays the result returned by the GSVE route.</li>
         <li><code>about.html</code> — static project information.</li>
       </ul>
     </section>
     <section>
       <h2>Request flow</h2>
-      <p>GET / renders the empty calculator. Submitting the form sends an <code>application/x-www-form-urlencoded</code> POST request to /. The GSVE route reads <code>req.form</code>, validates both numbers, calculates the result, and calls <code>res.render("index.html", data)</code>.</p>
+      <p>GET / renders the calculator form. Submitting the form sends an <code>application/x-www-form-urlencoded</code> POST request to /result. The GSVE route reads <code>req.form</code>, validates both numbers, calculates the result, and renders <code>result.html</code>. The browser remains on the /result route.</p>
     </section>
     <p>greenServeFE is developed by Dominex Macedon.</p>
   </main>
