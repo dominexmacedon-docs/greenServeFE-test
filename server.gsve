@@ -179,6 +179,11 @@ func logout_action(req, res) {
     res.redirect("/login");
 }
 
+func not_found(req, res) {
+    res.status(404);
+    res.send("not found");
+}
+
 func stylesheet(req, res) {
     res.type("text/css");
     res.sendFile("style.css");
@@ -201,6 +206,7 @@ server.post("/message", send_message);
 server.post("/logout", logout_action);
 server.get("/health", health);
 server.get("/style.css", stylesheet);
+server.any("/*", not_found);
 
 print("greenServeFE Messaging starting on port 3000");
 server.serve(".", 3000, {
