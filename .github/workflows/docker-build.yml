@@ -1,0 +1,21 @@
+name: Build greenServeFE test container
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build:
+    name: Install runtime and verify GSVE application
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out test repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image and run GSVE smoke tests
+        run: docker build --pull -t greenservefe-test .
