@@ -1,70 +1,149 @@
-# greenServeFE Calculator
+# greenServeFE Messaging
 
-A simple server-rendered calculator built to test the **greenServeFE bytecode VM** and its native **server** module.
+A server-rendered direct messaging web application built with the **greenServeFE language and bytecode VM**, developed by **Dominex Macedon**.
 
-All application logic is written in `server.gsve`. The GSVE program validates form input, performs arithmetic, and renders the result page. `index.html` displays the calculator form, and `result.html` displays the answer. Both pages are simple HTML templates without browser-side calculation code or JavaScript fetch requests.
+The application logic is written in .gsve source files. The main server imports separate GSVE files for authentication, persistence, messaging, and HTML view composition. HTML files are templates only; there is no browser-side fetch API or JavaScript application backend.
 
-## What this repository tests
+## Features
 
-- MacoraOne installation inside a Linux Docker image.
-- greenServeFE 1.0.8 execution of `.gsve` programs.
-- Native `server` module 1.0.7 and HTTP route callbacks.
-- Native HTML form parsing through `req.form`.
-- Server-side template rendering through `res.render`.
-- GET and form-encoded POST handling.
-- Addition, subtraction, multiplication, division, input validation, and division-by-zero handling.
+- Account registration using name, email address, and password.
+- Login and logout with server-side sessions stored in auth.json.
+- Password hashing with the native auth.password_hash PBKDF2-HMAC-SHA256 implementation; plaintext passwords are never stored.
+- HttpOnly session cookies with SameSite=Lax and Secure when the reverse proxy reports HTTPS.
+- Protected inbox, people directory, and conversation pages.
+- One-to-one conversations and persistent message history.
+- Server-side form handling through req.form.
+- HTML-escaped user names, email addresses, and message bodies.
+- JSON-backed persistence using the native gs_file and gs_json modules.
+- Static file serving is disabled. Only the stylesheet is exposed through an explicit route; JSON data files are not public.
+- No browser JavaScript is required for registration, login, or messaging.
 
-The language, VM, and native module reference is [greenServeFE-build](https://github.com/dominexmacedon-docs/greenServeFE-build).
+## Data files
 
-## Repository files
+The three JSON files are kept in the application root and are not served as static assets.
 
-```text
+| File | Contents |
+|---|---|
+| auth.json | User profiles, password hashes, and active server-side sessions |
+| database.json | Direct conversation records and participant IDs |
+| message.json | Message records, sender IDs, conversation IDs, and timestamps |
+
+Initial empty data:
+
+~~~json
+{"users":[],"sessions":[]}
+~~~
+
+~~~json
+{"conversations":[]}
+~~~
+
+~~~json
+{"messages":[]}
+~~~
+
+Back up these files before replacing or rebuilding a deployment if you need to preserve accounts and messages. The Docker image includes empty starter files; production deployments should use persistent storage for the three files because container filesystems may be replaced during redeployment.
+
+## GSVE source distribution
+
+~~~text
 .
-├── Dockerfile
-├── .dockerignore
-├── .github/workflows/docker-build.yml
-├── render.yaml
-├── start.sh
 ├── server.gsve
-├── vm-test.gsve
-├── server-module-test.gsve
-├── json-test.gsve
-├── index.html
-├── result.html
-├── about.html
-└── data/
-    └── notes.json
-```
+├── app/
+│   ├── storage.gsve
+│   ├── auth_service.gsve
+│   ├── message_service.gsve
+│   └── view_service.gsve
+├── login.html
+├── register.html
+├── inbox.html
+├── people.html
+├── conversation.html
+├── not-found.html
+├── style.css
+├── auth.json
+├── database.json
+└── message.json
+~~~
 
-The older JSON module smoke-test files and `data/notes.json` remain for native module installation checks. The calculator application does not use them.
+The main program uses local source imports:
 
-## How the calculator works
+~~~gsve
+import ./app/auth_service.gsve;
+import ./app/message_service.gsve;
+import ./app/view_service.gsve;
+~~~
 
-1. A browser opens `GET /`.
-2. The `home` route renders `index.html`.
-3. The user enters two values and selects an operation.
-4. The browser submits a standard form-encoded `POST /result` request.
-5. The native server exposes submitted fields as `req.form`.
-6. The GSVE `calculate` function validates the values and performs the arithmetic.
-7. GSVE renders `result.html`; the browser displays the answer at `/result`.
+These paths are resolved relative to the importing .gsve file by greenServeFE. The helper modules also import their own dependencies. This keeps application code distributed across source files rather than combining everything into server.gsve.
 
-There is no browser-side calculator code, no JavaScript `fetch()`, and no JSON API dependency in the application flow. Template values are HTML-escaped by the native server renderer.
+## Native modules
 
-## Run locally with Docker
+The Docker image installs the latest available catalog release of each module through MacoraOne. No module version is pinned.
 
-```bash
-docker build -t greenservefe-test .
-docker run --rm -p 3000:3000 greenservefe-test
-```
+~~~bash
+one install greenServeFE
+one install server
+one install auth
+one install gs_json
+one install gs_file
+one install gs_validate
+one install gs_uuid
+one install gs_time
+one install gs_string
+one install construct
+~~~
 
-Open:
+The application uses:
 
-- Calculator: http://localhost:3000/
-- Result page: http://localhost:3000/result (submit the form to calculate)
-- About: http://localhost:3000/about.html
+| Module | Purpose |
+|---|---|
+| server | HTTP routes, form parsing, cookies, redirects, and template responses |
+| auth | PBKDF2 password hashing, password verification, and secure random session tokens |
+| gs_json | JSON parsing, validation, and serialization |
+| gs_file | Reading and writing the JSON data files |
+| gs_validate | Email address validation |
+| gs_uuid | User, conversation, and message identifiers |
+| gs_time | UTC timestamps and session expiry |
+| gs_string | Email normalization and input trimming |
+| construct | HTML escaping for all dynamic template values |
 
-## Deployment
+## Routes
 
-The container listens on `0.0.0.0:3000`. The same Docker image can be deployed on a container host configured to route traffic to port `3000`.
+| Method | Route | Purpose |
+|---|---|---|
+| GET | / | Redirect to inbox or login |
+| GET / POST | /register | Create an account |
+| GET / POST | /login | Sign in |
+| POST | /logout | End the current session |
+| GET | /inbox | View conversations |
+| GET | /people | Find another registered user |
+| POST | /conversation | Start or open a direct conversation |
+| GET | /conversation?id=... | View message history |
+| POST | /message | Send a message |
+| GET | /health | Health check |
+| GET | /style.css | Application stylesheet |
 
-**greenServeFE is developed by Dominex Macedon.**
+The server listens on 0.0.0.0:3000. Static file serving is disabled to prevent access to the JSON data files.
+
+## Run with Docker
+
+~~~bash
+docker build -t greenservefe-messaging .
+docker run --rm -p 3000:3000 greenservefe-messaging
+~~~
+
+Open http://localhost:3000.
+
+## Deployment and persistence
+
+The included Docker workflow installs the runtime and native modules, runs a GSVE integration test, starts the HTTP server, and tests account registration, login sessions, direct conversations, message persistence, HTML escaping, and private data-file access.
+
+For production deployment:
+
+1. Use HTTPS. The application sets the Secure cookie attribute when the reverse proxy supplies X-Forwarded-Proto: https.
+2. Mount persistent storage for auth.json, database.json, and message.json.
+3. Keep backups of those files.
+4. Do not expose the JSON files through a static file server.
+5. Use a strong deployment-level access policy for the host and its storage.
+
+This is a direct-message application baseline. It does not yet include group chats, attachments, read receipts, password-reset email, or multi-factor authentication.
