@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name greenservefe-test -p 10000:10000 greenservefe-test
+          docker run -d --name greenservefe-test -p 3000:3000 greenservefe-test
           cleanup() {
             docker logs greenservefe-test || true
             docker rm -f greenservefe-test >/dev/null 2>&1 || true
@@ -32,23 +32,23 @@ jobs:
           trap cleanup EXIT
 
           curl --fail --silent --show-error --retry 25 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:10000/api/health -o /tmp/greenservefe-health.json
+            http://127.0.0.1:3000/api/health -o /tmp/greenservefe-health.json
           grep -q '"ok":true' /tmp/greenservefe-health.json
           grep -q '"serverModule":"1.0.7"' /tmp/greenservefe-health.json
 
-          curl --fail --silent --show-error http://127.0.0.1:10000/ \
+          curl --fail --silent --show-error http://127.0.0.1:3000/ \
             | grep -q 'Your website is running on greenServeFE'
-          curl --fail --silent --show-error http://127.0.0.1:10000/about.html \
+          curl --fail --silent --show-error http://127.0.0.1:3000/about.html \
             | grep -q 'About this greenServeFE deployment'
 
           curl --fail --silent --show-error \
             -X POST \
             -H 'Content-Type: application/json' \
             --data '{"title":"CI note","message":"Saved by the HTTP integration test"}' \
-            http://127.0.0.1:10000/api/notes \
+            http://127.0.0.1:3000/api/notes \
             | grep -q '"ok":true'
 
-          curl --fail --silent --show-error http://127.0.0.1:10000/api/notes \
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/notes \
             | grep -q 'CI note'
 
           echo "GREEN_SERVE_FE_HTTP_INTEGRATION_TEST_PASS"
