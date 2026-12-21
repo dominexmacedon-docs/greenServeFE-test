@@ -36,6 +36,7 @@ jobs:
           grep -q 'Calculator\.' /tmp/greenservefe-calculator.html
           grep -q 'name="first"' /tmp/greenservefe-calculator.html
           ! grep -qi 'fetch(' /tmp/greenservefe-calculator.html
+          ! grep -Eqi '[←→➜➡️]' /tmp/greenservefe-calculator.html
 
           curl --fail --silent --show-error http://127.0.0.1:3000/about.html \
             | grep -q 'Built with greenServeFE'
@@ -46,8 +47,9 @@ jobs:
             --data-urlencode 'first=12' \
             --data-urlencode 'second=8' \
             --data-urlencode 'operation=add' \
-            http://127.0.0.1:3000/ -o /tmp/greenservefe-add.html
-          grep -q '12 + 8 = 20' /tmp/greenservefe-add.html
+            http://127.0.0.1:3000/result -o /tmp/greenservefe-add.html
+          grep -q '12 + 8' /tmp/greenservefe-add.html
+          grep -q '>20<' /tmp/greenservefe-add.html
 
           curl --fail --silent --show-error \
             -X POST \
@@ -55,8 +57,9 @@ jobs:
             --data-urlencode 'first=9' \
             --data-urlencode 'second=3' \
             --data-urlencode 'operation=divide' \
-            http://127.0.0.1:3000/ -o /tmp/greenservefe-divide.html
-          grep -q '9 ÷ 3 = 3' /tmp/greenservefe-divide.html
+            http://127.0.0.1:3000/result -o /tmp/greenservefe-divide.html
+          grep -q '9 ÷ 3' /tmp/greenservefe-divide.html
+          grep -q '>3<' /tmp/greenservefe-divide.html
 
           curl --fail --silent --show-error \
             -X POST \
@@ -64,7 +67,7 @@ jobs:
             --data-urlencode 'first=5' \
             --data-urlencode 'second=0' \
             --data-urlencode 'operation=divide' \
-            http://127.0.0.1:3000/ -o /tmp/greenservefe-zero.html
+            http://127.0.0.1:3000/result -o /tmp/greenservefe-zero.html
           grep -q 'Division by zero is not allowed' /tmp/greenservefe-zero.html
 
           echo "GREEN_SERVE_FE_CALCULATOR_HTTP_TEST_PASS"
