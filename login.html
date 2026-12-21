@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | greenServeFE Messaging</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="auth-card">
+  <a class="brand" href="/">greenServeFE Messaging</a>
+  <h1>Welcome back</h1>
+  <p class="muted">Sign in to continue your conversations.</p>
+  <p class="error">{{error}}</p>
+  <form method="post" action="/login">
+    <label>Email address</label>
+    <input type="email" name="email" autocomplete="email" required maxlength="180">
+    <label>Password</label>
+    <input type="password" name="password" autocomplete="current-password" required maxlength="128">
+    <button type="submit">Sign in</button>
+  </form>
+  <p class="footnote">New here? <a href="/register">Create an account</a></p>
+</main>
+</body>
+</html>
