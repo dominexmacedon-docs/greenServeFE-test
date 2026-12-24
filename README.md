@@ -76,7 +76,7 @@ The test suite is deliberately split into standalone GSVE programs:
 | `app-test.gsve` | Native physics calculations and memory API availability |
 | `module-integration-test.gsve` | Filesystem write/read/stat/delete, construct escaping/rendering/page generation, compute statistics, and cycle collection |
 | `memory-performance-test.gsve` | 2,000 temporary self-referential object graphs, explicit cycle collection, tracked-object snapshots, and a 250,000-element native statistics/sort benchmark with measured CPU time |
-| `server-request-test.gsve` | Real GET and POST requests over loopback using `server.request`, including query strings, route parameters, form decoding, calculations, memory status, and performance endpoint responses |
+| `server-request-test.gsve` | Real GET and POST requests over loopback using `server.request`, including GET/POST/PUT/PATCH/DELETE/OPTIONS, query strings, route parameters, valid and invalid form decoding, calculations, memory status, and performance endpoint responses |
 
 The Docker build runs the VM, module integration, and memory/performance programs. After the server starts, CI runs `server-request-test.gsve` against the live listener and makes repeated HTTP requests while recording client-observed latency. It also exercises the calculator's real form POST routes and verifies the not-found response.
 
