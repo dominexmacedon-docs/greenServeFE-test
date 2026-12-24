@@ -14,6 +14,7 @@ The browser is an HTML template and ordinary HTML form only. All input parsing, 
 - Invalid values, division by zero, and non-finite calculation results are rejected.
 - A memory-cleanup panel reports native scratch-buffer lifetime, VM memory API availability, tracked VM objects, and explicit cycle collection.
 - The server runs the VM cycle collector after every completed request.
+- Additional GSVE tests exercise real loopback HTTP requests, native module composition, temporary file ownership, HTML escaping, cyclic object reclamation, and native CPU-time benchmarking.
 
 ## Supported physics problems
 
@@ -59,10 +60,29 @@ This does **not** mean that every byte used by the process is immediately return
 
 | Module | Responsibility |
 |---|---|
-| server | HTTP listener, GET/POST routing, form parsing, template rendering, response handling |
-| gs_compute | Native numerical functions used by the physics formulas, scratch-buffer allocation/release, memory statistics, cycle-collection entry point |
+| server | HTTP listener, GET/POST routing, route parameters, query/form parsing, HTTP client, template rendering, response handling |
+| gs_compute | Native numerical functions, statistics, CPU-time benchmark, scratch-buffer allocation/release, memory statistics, cycle-collection entry point |
+| filesystem | Temporary file creation, reading, metadata, size checks, and deletion using module-owned native buffers |
+| construct | Safe HTML escaping, template interpolation, and complete HTML page construction |
 
-The Docker build pins greenServeFE 1.1.0, server 1.0.8, and gs_compute 1.0.4 as a compatible set. The server 1.0.8 shared object contains an unresolved reference to gs_null in its invalid-API fallback path, so the image preloads a tiny ABI-layout-compatible shim for that unused fallback symbol; normal module operations still use the GSNativeAPI callbacks. The final image is multi-stage, so the shim compiler is not included in the runtime image. The Docker image runs the VM, server-module, and physics-compute smoke tests before startup.
+## Integration and performance tests
+
+The test suite is deliberately split into standalone GSVE programs:
+
+| File | What it exercises |
+|---|---|
+| `vm-test.gsve` | Core values, nested objects, arrays, mutation, functions, and loops |
+| `server-module-test.gsve` | Server module loading, metadata, and route registration |
+| `app-test.gsve` | Native physics calculations and memory API availability |
+| `module-integration-test.gsve` | Filesystem write/read/stat/delete, construct escaping/rendering/page generation, compute statistics, and cycle collection |
+| `memory-performance-test.gsve` | 2,000 temporary self-referential object graphs, explicit cycle collection, tracked-object snapshots, and a 250,000-element native statistics/sort benchmark with measured CPU time |
+| `server-request-test.gsve` | Real GET and POST requests over loopback using `server.request`, including query strings, route parameters, form decoding, calculations, memory status, and performance endpoint responses |
+
+The Docker build runs the VM, module integration, and memory/performance programs. After the server starts, CI runs `server-request-test.gsve` against the live listener and makes repeated HTTP requests while recording client-observed latency. It also exercises the calculator's real form POST routes and verifies the not-found response.
+
+Performance values are reported rather than compared with a fixed millisecond threshold because runner CPU, virtualization, and load vary. The benchmark measures native CPU time for the `gs_compute.benchmark_stats` workload; the repeated HTTP timings measure client-observed request latency. Neither is presented as a universal throughput guarantee.
+
+The Docker build pins greenServeFE 1.1.0, server 1.0.8, and gs_compute 1.0.4 as a compatible set, and installs construct 1.0.1 and filesystem 1.0.1 from their published native-module releases. The server 1.0.8 shared object contains an unresolved reference to gs_null in its invalid-API fallback path, so the image preloads a tiny ABI-layout-compatible shim for that unused fallback symbol; normal module operations still use the GSNativeAPI callbacks. The final image is multi-stage, so the shim compiler is not included in the runtime image. The Docker image runs the VM, server-module, physics-compute, native-module integration, and memory/performance GSVE tests before startup.
 
 ## Run with Docker
 
@@ -83,6 +103,9 @@ Open http://localhost:3000.
 ├── app-test.gsve
 ├── server-module-test.gsve
 ├── vm-test.gsve
+├── module-integration-test.gsve
+├── memory-performance-test.gsve
+├── server-request-test.gsve
 ├── start.sh
 └── Dockerfile
 ~~~
