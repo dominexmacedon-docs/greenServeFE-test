@@ -64,7 +64,7 @@ jobs:
             --data-urlencode 'a=2' \
             --data-urlencode 'b=3' \
             http://127.0.0.1:3000/solve -o /tmp/kinetic-result.html
-          grep -q '9 J' /tmp/kinetic-result.html
+          grep -q '9 <span>J</span>' /tmp/kinetic-result.html
 
           curl --fail --silent --show-error -X POST \
             -H 'Content-Type: application/x-www-form-urlencoded' \
