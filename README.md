@@ -12,7 +12,7 @@ The browser is an HTML template and ordinary HTML form only. All input parsing, 
 - Static file serving is disabled; only the stylesheet is exposed through an explicit route.
 - Input values are converted and validated on the server.
 - Invalid values, division by zero, and non-finite calculation results are rejected.
-- A memory-cleanup panel reports native scratch-buffer lifetime, VM memory API availability, tracked VM objects, and explicit cycle collection.
+- A live process panel reads Linux `/proc/self/status` and displays actual process counters (including VmRSS, VmSize, thread count, and context switches), alongside a PASSED/FAILED validation of the VM memory API and allocator integration.
 - The server runs the VM cycle collector after every completed request.
 - Additional GSVE tests exercise real loopback HTTP requests, native module composition, temporary file ownership, HTML escaping, cyclic object reclamation, and native CPU-time benchmarking.
 
@@ -54,7 +54,7 @@ gs_compute uses temporary numeric buffers for vector/matrix operations and relea
 
 The gs_compute.collect_cycles() export invokes the VM cycle collector when the runtime exposes the compatible memory API. The page reports the number returned by that collection pass and the VM's tracked-object count when available. The server is configured with gc_interval_requests: 1, so it performs another collection after each request has finished and request-local values have been released.
 
-This does **not** mean that every byte used by the process is immediately returned to the operating system. The C allocator may retain freed pages for reuse, and the process RSS may stay high even though temporary allocations have been freed. The page reports the cleanup operations the runtime can verify; it does not invent a freed-byte count.
+This does **not** mean that every byte used by the process is immediately returned to the operating system. The C allocator may retain freed pages for reuse, and the process RSS may stay high even though temporary allocations have been freed. The page displays the live `/proc/self/status` values from the running server process and reports PASSED only when the VM memory API, tracked-object counter, collector, VM-backed scratch allocator, and process-status read are all available. Otherwise it reports FAILED. It does not infer a freed-byte count.
 
 ## Native modules
 
