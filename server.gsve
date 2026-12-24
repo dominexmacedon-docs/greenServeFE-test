@@ -168,6 +168,49 @@ func health(req, res) {
     res.json({ok: true, application: "greenServeFE Physics Calculator", computation: "server-side"});
 }
 
+func api_health(req, res) {
+    res.json({ok: true, service: "greenServeFE-test", runtime: "greenServeFE", endpoint: "health"});
+}
+
+func api_echo(req, res) {
+    res.type("text/plain");
+    res.send(req.form.name + "|" + req.form.count + "|" + req.query.source);
+}
+
+func api_item(req, res) {
+    res.type("text/plain");
+    res.send(req.params.id + "|" + req.query.source);
+}
+
+func api_calculate(req, res) {
+    define a = num(req.form.a);
+    define b = num(req.form.b);
+    if (type(a) == "number" && type(b) == "number") {
+        res.type("text/plain");
+        res.send(str(gs_compute.multiply(a, b)));
+    } else {
+        res.status(400);
+        res.send("invalid numeric input");
+    }
+}
+
+func api_memory(req, res) {
+    define collected = gs_compute.collect_cycles();
+    define memory = gs_compute.memory_stats();
+    res.json({
+        ok: true,
+        collected: collected,
+        vm_memory_api: memory.vm_memory_api,
+        tracked_vm_objects: memory.tracked_vm_objects,
+        scratch_allocator: memory.scratch_allocator
+    });
+}
+
+func api_performance(req, res) {
+    define result = gs_compute.benchmark_stats(100000);
+    res.json({ok: true, benchmark: result});
+}
+
 func not_found(req, res) {
     res.status(404);
     res.send("Not found");
@@ -177,6 +220,12 @@ server.get("/", home);
 server.post("/solve", solve);
 server.get("/style.css", stylesheet);
 server.get("/health", health);
+server.get("/api/health", api_health);
+server.post("/api/echo", api_echo);
+server.get("/api/items/:id", api_item);
+server.post("/api/calculate", api_calculate);
+server.get("/api/memory", api_memory);
+server.get("/api/performance", api_performance);
 server.any("/*", not_found);
 
 print("greenServeFE Physics Calculator listening on port 3000");
