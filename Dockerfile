@@ -1,3 +1,13 @@
+FROM ubuntu:24.04 AS compat-builder
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY compat/gs_null_shim.c /tmp/gs_null_shim.c
+RUN gcc -std=c11 -O2 -fPIC -shared -Wall -Wextra -Werror \
+    -o /gsfe-server-compat.so /tmp/gs_null_shim.c
+
 FROM ubuntu:24.04
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -12,7 +22,8 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Pin the runtime and native modules to a mutually compatible release set.
+# Install a compatible runtime/module set. The small preload shim supplies
+# the server 1.0.8 module's unused gs_null failure-path symbol reference.
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
@@ -41,6 +52,9 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && install_package gs_compute 1.0.4 gs_compute-v1.0.4 \
     && greenServeFE --version \
     && for module in server gs_compute; do test -s "/usr/local/lib/modules/$module.so"; done
+
+COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
+ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
 
 WORKDIR /app
 COPY . .
