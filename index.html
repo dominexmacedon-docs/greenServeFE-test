@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A server-side physics problem calculator powered by greenServeFE and gs_compute.">
+  <title>Physics Calculator | greenServeFE</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">greenServeFE Physics Calculator</a>
+</header>
+<main>
+  <section class="intro">
+    <p class="eyebrow">GREENServeFE · SERVER-SIDE COMPUTING</p>
+    <h1>Physics calculator</h1>
+    <p class="muted">Choose a physics problem, enter two values in SI units, and submit. The greenServeFE server validates the values and calculates the answer with the native gs_compute module.</p>
+  </section>
+
+  {{error_panel}}
+  {{result_panel}}
+
+  <section class="layout">
+    <section class="panel">
+      <h2>Solve a problem</h2>
+      <form method="post" action="/solve">
+        <div>
+          <label for="problem">Physics problem</label>
+          <select id="problem" name="problem" required>
+            <option value="force">Force (F = m × a)</option>
+            <option value="speed">Average speed (v = d ÷ t)</option>
+            <option value="acceleration">Average acceleration (a = Δv ÷ t)</option>
+            <option value="kinetic">Kinetic energy (KE = ½mv²)</option>
+            <option value="potential">Gravitational potential energy (PE = mgh)</option>
+            <option value="momentum">Momentum (p = mv)</option>
+            <option value="density">Density (ρ = m ÷ V)</option>
+            <option value="pressure">Pressure (P = F ÷ A)</option>
+            <option value="weight">Weight (W = mg)</option>
+            <option value="ohm">Ohm's law current (I = V ÷ R)</option>
+            <option value="wave">Wave speed (v = fλ)</option>
+            <option value="work">Work (W = Fd)</option>
+            <option value="power">Power (P = W ÷ t)</option>
+          </select>
+        </div>
+        <div class="field-grid">
+          <div>
+            <label for="a">Input A</label>
+            <input id="a" name="a" type="number" step="any" value="{{a_value}}" required>
+          </div>
+          <div>
+            <label for="b">Input B</label>
+            <input id="b" name="b" type="number" step="any" value="{{b_value}}" required>
+          </div>
+        </div>
+        <button type="submit">Calculate on server</button>
+      </form>
+      <p class="muted">Use the input order shown in the formula guide. The server rejects invalid values and division by zero.</p>
+    </section>
+
+    <aside class="formula-guide">
+      <h2>Formula guide</h2>
+      <ul class="formula-list">
+        <li><strong>Force:</strong> A = mass, B = acceleration</li>
+        <li><strong>Speed:</strong> A = distance, B = time</li>
+        <li><strong>Acceleration:</strong> A = velocity change, B = time</li>
+        <li><strong>Kinetic energy:</strong> A = mass, B = velocity</li>
+        <li><strong>Potential energy:</strong> A = mass, B = height</li>
+        <li><strong>Momentum:</strong> A = mass, B = velocity</li>
+        <li><strong>Density:</strong> A = mass, B = volume</li>
+        <li><strong>Pressure:</strong> A = force, B = area</li>
+        <li><strong>Weight:</strong> A = mass; B is not used (enter 1)</li>
+        <li><strong>Ohm's law:</strong> A = voltage, B = resistance</li>
+        <li><strong>Wave speed:</strong> A = frequency, B = wavelength</li>
+        <li><strong>Work:</strong> A = force, B = parallel distance</li>
+        <li><strong>Power:</strong> A = work, B = time</li>
+      </ul>
+      <p class="muted">Gravitational acceleration is fixed at 9.80665 m/s² for weight and potential energy. Enter SI units.</p>
+    </aside>
+  </section>
+
+  {{memory_panel}}
+
+  <p class="footer">All calculations run on the server. This page is an HTML template with a standard form; it contains no JavaScript calculator and makes no client-side API calls.</p>
+</main>
+</body>
+</html>
