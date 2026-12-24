@@ -2,6 +2,7 @@
 import filesystem;
 import construct;
 import gs_compute;
+import server;
 
 define path = "/tmp/greenservefe-module-integration-test.txt";
 define sample = "greenServeFE native module allocation test";
@@ -9,11 +10,24 @@ define written = filesystem.write_text(path, sample);
 define read_back = filesystem.read_text(path);
 define file_info = filesystem.stat(path);
 define file_size = filesystem.file_size(path);
+define filesystem_info = filesystem.info();
+define server_info = server.info();
 define removed = filesystem.unlink(path);
 define exists_after_remove = filesystem.exists(path);
 
 define escaped = construct.escape("<tag>");
 define rendered = construct.render("Hello {{name}}", {name: "Ada & Grace"});
+func render_many(count) {
+    define i = 0;
+    define output = "";
+    while (i < count) {
+        output = construct.render("render={{index}}", {index: i});
+        i = i + 1;
+    }
+    return output;
+}
+
+define repeated_render = render_many(200);
 define page = construct.page({
     title: "Module integration",
     body: "<main><h1>Native module integration</h1></main>",
@@ -40,6 +54,10 @@ define passed =
     summary.sum == 15 &&
     summary.mean == 3 &&
     compute_info.backend == "native C CPU" &&
+    filesystem_info.version == "1.0.1" &&
+    construct.version == "1.0.1" &&
+    server_info.version == "1.0.8" &&
+    repeated_render == "render=199" &&
     type(memory.vm_memory_api) == "bool" &&
     type(collected) == "number";
 
@@ -48,7 +66,8 @@ if (passed) {
 } else {
     print("GREEN_SERVE_FE_NATIVE_MODULE_INTEGRATION_TEST_FAIL");
     print("filesystem write/read/stat/remove: " + str(written) + " / " + str(read_back) + " / " + str(file_size) + " / " + str(removed));
-    print("construct escaped/rendered: " + escaped + " / " + rendered);
+    print("construct escaped/rendered/repeated: " + escaped + " / " + rendered + " / " + repeated_render);
+    print("module versions: filesystem=" + filesystem_info.version + ", construct=" + construct.version + ", server=" + server_info.version);
     print("compute summary: " + str(summary));
     print("memory API available: " + str(memory.vm_memory_api));
     print("cycle collector result: " + str(collected));
