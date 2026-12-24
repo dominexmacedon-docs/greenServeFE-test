@@ -1,0 +1,55 @@
+# Exercise native modules together through the stable GSNativeAPI.
+import filesystem;
+import construct;
+import gs_compute;
+
+define path = "/tmp/greenservefe-module-integration-test.txt";
+define sample = "greenServeFE native module allocation test";
+define written = filesystem.write_text(path, sample);
+define read_back = filesystem.read_text(path);
+define file_info = filesystem.stat(path);
+define file_size = filesystem.file_size(path);
+define removed = filesystem.unlink(path);
+define exists_after_remove = filesystem.exists(path);
+
+define escaped = construct.escape("<tag>");
+define rendered = construct.render("Hello {{name}}", {name: "Ada & Grace"});
+define page = construct.page({
+    title: "Module integration",
+    body: "<main><h1>Native module integration</h1></main>",
+    css: "main{max-width:40rem;margin:auto}"
+});
+
+define summary = gs_compute.stats([1, 2, 3, 4, 5]);
+define compute_info = gs_compute.info();
+define memory = gs_compute.memory_stats();
+define collected = gs_compute.collect_cycles();
+
+define passed =
+    written == true &&
+    read_back == sample &&
+    type(file_info) == "object" &&
+    file_size == len(sample) &&
+    removed == true &&
+    exists_after_remove == false &&
+    escaped == "&lt;tag&gt;" &&
+    rendered == "Hello Ada &amp; Grace" &&
+    type(page) == "string" &&
+    len(page) > 50 &&
+    summary.count == 5 &&
+    summary.sum == 15 &&
+    summary.mean == 3 &&
+    compute_info.backend == "native C CPU" &&
+    type(memory.vm_memory_api) == "bool" &&
+    type(collected) == "number";
+
+if (passed) {
+    print("GREEN_SERVE_FE_NATIVE_MODULE_INTEGRATION_TEST_PASS");
+} else {
+    print("GREEN_SERVE_FE_NATIVE_MODULE_INTEGRATION_TEST_FAIL");
+    print("filesystem write/read/stat/remove: " + str(written) + " / " + str(read_back) + " / " + str(file_size) + " / " + str(removed));
+    print("construct escaped/rendered: " + escaped + " / " + rendered);
+    print("compute summary: " + str(summary));
+    print("memory API available: " + str(memory.vm_memory_api));
+    print("cycle collector result: " + str(collected));
+}
