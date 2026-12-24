@@ -1,40 +1,27 @@
-# Integration smoke test for local GSVE imports and native modules.
-import ./app/auth_service.gsve;
-import ./app/message_service.gsve;
+# Server-side physics computation and memory API integration smoke test.
+import gs_compute;
 
-define alice = auth_service.register_user("Alice Test", "alice-ci@example.com", "alice-test-password");
-define bob = auth_service.register_user("Bob Test", "bob-ci@example.com", "bob-test-password");
+define force = gs_compute.multiply(12, 9.8);
+define speed = gs_compute.divide(100, 20);
+define kinetic = gs_compute.multiply(0.5, gs_compute.multiply(2, gs_compute.power(3, 2)));
+define potential = gs_compute.multiply(gs_compute.multiply(2, 9.80665), 5);
+define ohms = gs_compute.divide(12, 4);
+define stats = gs_compute.memory_stats();
+define collected = gs_compute.collect_cycles();
 
-if (alice.ok && bob.ok) {
-    define login = auth_service.login_user("alice-ci@example.com", "alice-test-password");
-    if (login.ok && auth_service.login_user("alice-ci@example.com", "wrong-password").ok == false) {
-        define request = {cookies: {gs_session: login.token}};
-        define current = auth_service.current_user(request);
-        if (type(current) == "object" && current.email == "alice-ci@example.com") {
-            define started = message_service.start_conversation(alice.user.id, bob.user.id);
-            if (started.ok) {
-                define sent = message_service.send_message(alice.user.id, started.conversation.id, "Hello from the greenServeFE VM.");
-                define messages = message_service.messages_for(alice.user.id, started.conversation.id);
-                if (sent.ok && type(messages) == "array" && len(messages) == 1 &&
-                    messages[0].body == "Hello from the greenServeFE VM.") {
-                    auth_service.logout_user(login.token);
-                    if (type(auth_service.current_user(request)) == "null") {
-                        print("GREEN_SERVE_FE_MESSAGING_APP_TEST_PASS");
-                    } else {
-                        print("GREEN_SERVE_FE_MESSAGING_APP_TEST_FAIL");
-                    }
-                } else {
-                    print("GREEN_SERVE_FE_MESSAGING_APP_TEST_FAIL");
-                }
-            } else {
-                print("GREEN_SERVE_FE_MESSAGING_APP_TEST_FAIL");
-            }
-        } else {
-            print("GREEN_SERVE_FE_MESSAGING_APP_TEST_FAIL");
-        }
-    } else {
-        print("GREEN_SERVE_FE_MESSAGING_APP_TEST_FAIL");
-    }
+if (gs_compute.is_close(force, 117.6) &&
+    gs_compute.is_close(speed, 5) &&
+    gs_compute.is_close(kinetic, 9) &&
+    gs_compute.is_close(potential, 98.0665) &&
+    gs_compute.is_close(ohms, 3) &&
+    type(stats) == "object" &&
+    type(collected) == "number") {
+    print("GREEN_SERVE_FE_PHYSICS_APP_TEST_PASS");
 } else {
-    print("GREEN_SERVE_FE_MESSAGING_APP_TEST_FAIL");
+    print("GREEN_SERVE_FE_PHYSICS_APP_TEST_FAIL");
 }
+
+print("gs_compute version: " + gs_compute.version);
+print("VM memory API: " + str(stats.vm_memory_api));
+print("Scratch allocator: " + stats.scratch_allocator);
+print("Native scratch lifetime: " + stats.scratch_allocations);
