@@ -1,0 +1,51 @@
+# Stress reference-counted values, cycle collection, and native scratch allocation.
+import gs_compute;
+
+func create_temporary_cycles(count) {
+    define i = 0;
+    define node = {};
+    while (i < count) {
+        node = {};
+        node.self = node;
+        node.index = i;
+        node.payload = [i, i + 1, "temporary payload"];
+        i = i + 1;
+    }
+    return i;
+}
+
+define before = gs_compute.memory_stats();
+define created = create_temporary_cycles(2000);
+define collected = gs_compute.collect_cycles();
+define after = gs_compute.memory_stats();
+
+# The native benchmark allocates a temporary C buffer, calculates statistics,
+# sorts it, records CPU time, and frees the buffer before returning.
+define benchmark = gs_compute.benchmark_stats(250000);
+
+define passed =
+    created == 2000 &&
+    type(collected) == "number" &&
+    collected > 0 &&
+    type(before.vm_memory_api) == "bool" &&
+    type(after.vm_memory_api) == "bool" &&
+    benchmark.count == 250000 &&
+    type(benchmark.elapsed_ms) == "number" &&
+    benchmark.elapsed_ms >= 0 &&
+    benchmark.min == 0 &&
+    benchmark.max == 999;
+
+if (passed) {
+    print("GREEN_SERVE_FE_MEMORY_PERFORMANCE_TEST_PASS");
+} else {
+    print("GREEN_SERVE_FE_MEMORY_PERFORMANCE_TEST_FAIL");
+}
+
+print("VM memory API: " + str(after.vm_memory_api));
+print("Tracked VM objects before: " + str(before.tracked_vm_objects));
+print("Tracked VM objects after: " + str(after.tracked_vm_objects));
+print("Temporary cyclic graphs created: " + str(created));
+print("Objects reclaimed by explicit collection: " + str(collected));
+print("Native benchmark elements: " + str(benchmark.count));
+print("Native benchmark CPU time (ms): " + str(benchmark.elapsed_ms));
+print("Native scratch allocator: " + after.scratch_allocator);
