@@ -26,15 +26,15 @@ func memory_panel() {
     if (collector_ok) { collected_text = str(collected); } else { print(""); }
     define process_text = "Process status could not be read from /proc/self/status.";
     if (process_ok) { process_text = process_status; } else { print(""); }
-    return "<section class=\\"memory-panel\\"><h2>Live process and memory validation</h2>" +
-        "<p class=\\"validation-status " + status_class + "\\">" + status + "</p>" +
+    return "<section class=\"memory-panel\"><h2>Live process and memory validation</h2>" +
+        "<p class=\"validation-status " + status_class + "\">" + status + "</p>" +
         "<p><strong>VM memory API:</strong> " + str(api_ok) + "</p>" +
         "<p><strong>Tracked VM objects:</strong> " + tracked_text + "</p>" +
         "<p><strong>Explicit collection result:</strong> " + collected_text + " object(s) reclaimed</p>" +
         "<p><strong>Native scratch allocator:</strong> " + memory.scratch_allocator + "</p>" +
         "<h3>Live Linux process metrics (/proc/self/status)</h3>" +
-        "<pre class=\\"process-status\\">" + process_text + "</pre>" +
-        "<p class=\\"muted\\">PASSED requires a working VM memory API, numeric tracking and collection results, VM-backed scratch allocation, and readable live process status. This reports process counters directly; it does not infer that RSS must fall after freeing memory.</p></section>";
+        "<pre class=\"process-status\">" + process_text + "</pre>" +
+        "<p class=\"muted\">PASSED requires a working VM memory API, numeric tracking and collection results, VM-backed scratch allocation, and readable live process status. This reports process counters directly; it does not infer that RSS must fall after freeing memory.</p></section>";
 }
 func render_home(res, result_panel, error_panel, a_text, b_text) {
     res.render("index.html", {
