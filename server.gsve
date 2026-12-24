@@ -8,7 +8,7 @@ func memory_panel() {
     define memory = gs_compute.memory_stats();
     define collected_text = "Cycle collector information is unavailable.";
     if (type(collected) == "number") {
-        collected_text = str(collected) + " VM cycle(s) collected during this cleanup pass.";
+        collected_text = str(collected) + " VM object(s) reclaimed during this cleanup pass.";
     } else {
         collected_text = "VM cycle collector is unavailable in this runtime.";
     }
