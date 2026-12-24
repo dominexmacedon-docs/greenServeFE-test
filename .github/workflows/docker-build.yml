@@ -1,3 +1,4 @@
+# CI checks the server-rendered physics calculator and its per-request memory cleanup.
 name: Build greenServeFE physics calculator
 
 on:
