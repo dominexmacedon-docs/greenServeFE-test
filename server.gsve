@@ -1,187 +1,162 @@
-# greenServeFE direct messaging web application.
-# Business logic is split into local GSVE source modules.
+# Server-rendered physics calculator.
+# The browser submits ordinary HTML forms; all calculations run in GSVE on the server.
 import server;
-import ./app/auth_service.gsve;
-import ./app/message_service.gsve;
-import ./app/view_service.gsve;
+import gs_compute;
+
+func memory_panel() {
+    define collected = gs_compute.collect_cycles();
+    define memory = gs_compute.memory_stats();
+    define collected_text = "Cycle collector information is unavailable.";
+    if (type(collected) == "number") {
+        collected_text = str(collected) + " VM cycle(s) collected during this cleanup pass.";
+    } else {
+        collected_text = "VM cycle collector is unavailable in this runtime.";
+    }
+    define api_text = "not available";
+    if (memory.vm_memory_api) {
+        api_text = "available";
+    } else {
+        api_text = "C heap fallback";
+    }
+    define tracked_text = "not reported";
+    if (type(memory.tracked_vm_objects) == "number") {
+        tracked_text = str(memory.tracked_vm_objects);
+    } else {
+        tracked_text = "not exposed by this runtime";
+    }
+    return "<section class=\"memory-panel\"><h2>Memory cleanup</h2>" +
+        "<p><strong>Native scratch buffers:</strong> released before each gs_compute call returns.</p>" +
+        "<p><strong>VM memory API:</strong> " + api_text + ".</p>" +
+        "<p><strong>Explicit cycle collection:</strong> " + collected_text + "</p>" +
+        "<p><strong>Tracked VM objects after this pass:</strong> " + tracked_text + ".</p>" +
+        "<p class=\"muted\">The server worker runs another cycle-collection pass after the request has finished and request-local values have been released. The operating system may retain freed heap pages for reuse; this status does not claim that the process RSS immediately decreases.</p></section>";
+}
+
+func render_home(res, result_panel, error_panel, a_text, b_text) {
+    res.render("index.html", {
+        result_panel: result_panel,
+        error_panel: error_panel,
+        a_value: a_text,
+        b_value: b_text,
+        memory_panel: memory_panel()
+    });
+}
 
 func home(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) == "object") {
-        res.redirect("/inbox");
-    } else {
-        res.redirect("/login");
-    }
+    render_home(res, "", "", "", "");
 }
 
-func login_page(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) == "object") {
-        res.redirect("/inbox");
-    } else {
-        view_service.login(res, "");
-    }
-}
+func solve(req, res) {
+    define problem = req.form.problem;
+    define a = num(req.form.a);
+    define b = num(req.form.b);
+    define answer = null;
+    define formula = "";
+    define unit = "";
+    define supported = false;
+    define error_panel = "";
+    define result_panel = "";
 
-func login_action(req, res) {
-    define email = req.form.email;
-    define password = req.form.password;
-    if (type(email) != "string" || type(password) != "string") {
-        view_service.login(res, "Enter your email and password.");
-    } else {
-        define result = auth_service.login_user(email, password);
-        if (result.ok) {
-            define cookie = "gs_session=" + result.token +
-                "; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800";
-            define forwarded = req.headers["X-Forwarded-Proto"];
-            if (forwarded == "https") {
-                cookie = cookie + "; Secure";
-            } else {
-                cookie = cookie;
-            }
-            res.set("Set-Cookie", cookie);
-            res.redirect("/inbox");
+    if (type(a) == "number" && type(b) == "number") {
+        if (problem == "force") {
+            answer = gs_compute.multiply(a, b);
+            formula = "Force = mass × acceleration (F = m × a)";
+            unit = "N";
+            supported = true;
+        } else { print(""); }
+        if (problem == "speed") {
+            answer = gs_compute.divide(a, b);
+            formula = "Average speed = distance ÷ time";
+            unit = "m/s";
+            supported = true;
+        } else { print(""); }
+        if (problem == "acceleration") {
+            answer = gs_compute.divide(a, b);
+            formula = "Average acceleration = change in velocity ÷ time";
+            unit = "m/s²";
+            supported = true;
+        } else { print(""); }
+        if (problem == "kinetic") {
+            answer = gs_compute.multiply(0.5, gs_compute.multiply(a, gs_compute.power(b, 2)));
+            formula = "Kinetic energy = ½ × mass × velocity²";
+            unit = "J";
+            supported = true;
+        } else { print(""); }
+        if (problem == "potential") {
+            answer = gs_compute.multiply(gs_compute.multiply(a, 9.80665), b);
+            formula = "Gravitational potential energy = mass × g × height (g = 9.80665 m/s²)";
+            unit = "J";
+            supported = true;
+        } else { print(""); }
+        if (problem == "momentum") {
+            answer = gs_compute.multiply(a, b);
+            formula = "Momentum = mass × velocity";
+            unit = "kg·m/s";
+            supported = true;
+        } else { print(""); }
+        if (problem == "density") {
+            answer = gs_compute.divide(a, b);
+            formula = "Density = mass ÷ volume";
+            unit = "kg/m³";
+            supported = true;
+        } else { print(""); }
+        if (problem == "pressure") {
+            answer = gs_compute.divide(a, b);
+            formula = "Pressure = force ÷ area";
+            unit = "Pa";
+            supported = true;
+        } else { print(""); }
+        if (problem == "weight") {
+            answer = gs_compute.multiply(a, 9.80665);
+            formula = "Weight = mass × g (g = 9.80665 m/s²)";
+            unit = "N";
+            supported = true;
+        } else { print(""); }
+        if (problem == "ohm") {
+            answer = gs_compute.divide(a, b);
+            formula = "Electric current = voltage ÷ resistance (I = V ÷ R)";
+            unit = "A";
+            supported = true;
+        } else { print(""); }
+        if (problem == "wave") {
+            answer = gs_compute.multiply(a, b);
+            formula = "Wave speed = frequency × wavelength";
+            unit = "m/s";
+            supported = true;
+        } else { print(""); }
+        if (problem == "work") {
+            answer = gs_compute.multiply(a, b);
+            formula = "Work = force × distance (constant force, parallel displacement)";
+            unit = "J";
+            supported = true;
+        } else { print(""); }
+        if (problem == "power") {
+            answer = gs_compute.divide(a, b);
+            formula = "Power = work ÷ time";
+            unit = "W";
+            supported = true;
+        } else { print(""); }
+        if (!supported) {
+            error_panel = "<p class=\"error\">Choose one of the supported physics problems.</p>";
         } else {
-            view_service.login(res, result.error);
-        }
-    }
-}
-
-func register_page(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) == "object") {
-        res.redirect("/inbox");
-    } else {
-        view_service.register(res, "");
-    }
-}
-
-func register_action(req, res) {
-    define name = req.form.name;
-    define email = req.form.email;
-    define password = req.form.password;
-    if (type(name) != "string" || type(email) != "string" ||
-        type(password) != "string") {
-        view_service.register(res, "Complete all fields.");
-    } else {
-        define result = auth_service.register_user(name, email, password);
-        if (result.ok) {
-            define session = auth_service.login_user(email, password);
-            if (session.ok) {
-                define cookie = "gs_session=" + session.token +
-                    "; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800";
-                define forwarded = req.headers["X-Forwarded-Proto"];
-                if (forwarded == "https") {
-                    cookie = cookie + "; Secure";
-                } else {
-                    cookie = cookie;
-                }
-                res.set("Set-Cookie", cookie);
-                res.redirect("/inbox");
+            if (type(answer) == "number") {
+                result_panel = "<section class=\"result-panel\"><p class=\"eyebrow\">SERVER-CALCULATED RESULT</p><h2>" +
+                    formula + "</h2><p class=\"values\">A = " + str(a) + " · B = " + str(b) +
+                    "</p><p class=\"answer\">" + str(answer) + " <span>" + unit +
+                    "</span></p><p class=\"muted\">Calculated by gs_compute on the server.</p></section>";
             } else {
-                view_service.login(res, session.error);
-            }
-        } else {
-            view_service.register(res, result.error);
-        }
-    }
-}
-
-func inbox_page(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) != "object") {
-        res.redirect("/login");
-    } else {
-        view_service.inbox(res, user, message_service.conversations_for(user.id));
-    }
-}
-
-func people_page(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) != "object") {
-        res.redirect("/login");
-    } else {
-        view_service.people(res, user, auth_service.all_users(user.id), "");
-    }
-}
-
-func start_conversation(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) != "object") {
-        res.redirect("/login");
-    } else {
-        define recipient_id = req.form.recipient_id;
-        if (type(recipient_id) != "string") {
-            view_service.people(res, user, auth_service.all_users(user.id),
-                "Choose a person to message.");
-        } else {
-            define result = message_service.start_conversation(user.id, recipient_id);
-            if (result.ok) {
-                res.redirect("/conversation?id=" + result.conversation.id);
-            } else {
-                view_service.people(res, user, auth_service.all_users(user.id), result.error);
+                error_panel = "<p class=\"error\">These values cannot produce a valid finite result. Check the inputs and avoid division by zero.</p>";
             }
         }
-    }
-}
-
-func conversation_page(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) != "object") {
-        res.redirect("/login");
     } else {
-        define conversation_id = req.query.id;
-        if (type(conversation_id) != "string") {
-            res.redirect("/inbox");
-        } else {
-            define recipient = message_service.recipient_for(user.id, conversation_id);
-            define messages = message_service.messages_for(user.id, conversation_id);
-            if (type(recipient) != "object" || type(messages) != "array") {
-                res.status(404);
-                res.render("not-found.html", {user_name: view_service.safe(user.name)});
-            } else {
-                view_service.conversation(res, user, recipient, messages, "", conversation_id);
-            }
-        }
+        error_panel = "<p class=\"error\">Enter valid numeric values for both inputs.</p>";
     }
-}
 
-func send_message(req, res) {
-    define user = auth_service.current_user(req);
-    if (type(user) != "object") {
-        res.redirect("/login");
-    } else {
-        define conversation_id = req.form.conversation_id;
-        define body = req.form.body;
-        if (type(conversation_id) != "string" || type(body) != "string") {
-            res.redirect("/inbox");
-        } else {
-            define result = message_service.send_message(user.id, conversation_id, body);
-            if (result.ok) {
-                res.redirect("/conversation?id=" + conversation_id);
-            } else {
-                define recipient = message_service.recipient_for(user.id, conversation_id);
-                define messages = message_service.messages_for(user.id, conversation_id);
-                if (type(recipient) == "object" && type(messages) == "array") {
-                    view_service.conversation(res, user, recipient, messages, result.error, conversation_id);
-                } else {
-                    res.redirect("/inbox");
-                }
-            }
-        }
-    }
-}
-
-func logout_action(req, res) {
-    define token = req.cookies.gs_session;
-    auth_service.logout_user(token);
-    res.set("Set-Cookie", "gs_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
-    res.redirect("/login");
-}
-
-func not_found(req, res) {
-    res.status(404);
-    res.send("not found");
+    define a_text = "";
+    define b_text = "";
+    if (type(a) == "number") { a_text = str(a); } else { a_text = ""; }
+    if (type(b) == "number") { b_text = str(b); } else { b_text = ""; }
+    render_home(res, result_panel, error_panel, a_text, b_text);
 }
 
 func stylesheet(req, res) {
@@ -190,25 +165,21 @@ func stylesheet(req, res) {
 }
 
 func health(req, res) {
-    res.json({ok: true, application: "greenServeFE Messaging"});
+    res.json({ok: true, application: "greenServeFE Physics Calculator", computation: "server-side"});
+}
+
+func not_found(req, res) {
+    res.status(404);
+    res.send("Not found");
 }
 
 server.get("/", home);
-server.get("/login", login_page);
-server.post("/login", login_action);
-server.get("/register", register_page);
-server.post("/register", register_action);
-server.get("/inbox", inbox_page);
-server.get("/people", people_page);
-server.post("/conversation", start_conversation);
-server.get("/conversation", conversation_page);
-server.post("/message", send_message);
-server.post("/logout", logout_action);
-server.get("/health", health);
+server.post("/solve", solve);
 server.get("/style.css", stylesheet);
+server.get("/health", health);
 server.any("/*", not_found);
 
-print("greenServeFE Messaging starting on port 3000");
+print("greenServeFE Physics Calculator listening on port 3000");
 server.serve(".", 3000, {
     host: "0.0.0.0",
     index: "index.html",
@@ -216,11 +187,14 @@ server.serve(".", 3000, {
     workers: 1,
     backlog: 128,
     request_timeout: 30,
-    max_body_size: 16384,
+    max_body_size: 8192,
     max_keep_alive_requests: 200,
+    gc_interval_requests: 1,
+    max_connections_per_worker: 10000,
     headers: {
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
-        "X-Frame-Options": "DENY"
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
     }
 });
