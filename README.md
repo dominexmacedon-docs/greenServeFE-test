@@ -1,149 +1,96 @@
-# greenServeFE Messaging
+# greenServeFE Physics Calculator
 
-A server-rendered direct messaging web application built with the **greenServeFE language and bytecode VM**, developed by **Dominex Macedon**.
+A server-rendered physics problem calculator built with the **greenServeFE language and bytecode VM**, developed by **Dominex Macedon**.
 
-The application logic is written in .gsve source files. The main server imports separate GSVE files for authentication, persistence, messaging, and HTML view composition. HTML files are templates only; there is no browser-side fetch API or JavaScript application backend.
+The browser is an HTML template and ordinary HTML form only. All input parsing, validation, formula selection, numerical work, result formatting, and memory cleanup reporting happen in GSVE on the server. There is no browser-side JavaScript, no client-side calculation, and no API/fetch request from the page.
 
 ## Features
 
-- Account registration using name, email address, and password.
-- Login and logout with server-side sessions stored in auth.json.
-- Password hashing with the native auth.password_hash PBKDF2-HMAC-SHA256 implementation; plaintext passwords are never stored.
-- HttpOnly session cookies with SameSite=Lax and Secure when the reverse proxy reports HTTPS.
-- Protected inbox, people directory, and conversation pages.
-- One-to-one conversations and persistent message history.
-- Server-side form handling through req.form.
-- HTML-escaped user names, email addresses, and message bodies.
-- JSON-backed persistence using the native gs_file and gs_json modules.
-- Static file serving is disabled. Only the stylesheet is exposed through an explicit route; JSON data files are not public.
-- No browser JavaScript is required for registration, login, or messaging.
+- Physics calculations powered by the native C gs_compute module.
+- HTTP routes and server-side form parsing powered by the native server module.
+- The HTML file is a presentation template populated by res.render.
+- Static file serving is disabled; only the stylesheet is exposed through an explicit route.
+- Input values are converted and validated on the server.
+- Invalid values, division by zero, and non-finite calculation results are rejected.
+- A memory-cleanup panel reports native scratch-buffer lifetime, VM memory API availability, tracked VM objects, and explicit cycle collection.
+- The server runs the VM cycle collector after every completed request.
 
-## Data files
+## Supported physics problems
 
-The three JSON files are kept in the application root and are not served as static assets.
+| Problem | Formula | Inputs (A, B) | Output |
+|---|---|---|---|
+| Force | F = m × a | mass (kg), acceleration (m/s²) | N |
+| Average speed | v = d ÷ t | distance (m), time (s) | m/s |
+| Average acceleration | a = Δv ÷ t | velocity change (m/s), time (s) | m/s² |
+| Kinetic energy | KE = ½mv² | mass (kg), velocity (m/s) | J |
+| Gravitational potential energy | PE = mgh | mass (kg), height (m) | J |
+| Momentum | p = mv | mass (kg), velocity (m/s) | kg·m/s |
+| Density | ρ = m ÷ V | mass (kg), volume (m³) | kg/m³ |
+| Pressure | P = F ÷ A | force (N), area (m²) | Pa |
+| Weight | W = mg | mass (kg), g = 9.80665 m/s² | N |
+| Ohm's law | I = V ÷ R | voltage (V), resistance (Ω) | A |
+| Wave speed | v = fλ | frequency (Hz), wavelength (m) | m/s |
+| Work | W = Fd | force (N), parallel distance (m) | J |
+| Power | P = W ÷ t | work (J), time (s) | W |
 
-| File | Contents |
-|---|---|
-| auth.json | User profiles, password hashes, and active server-side sessions |
-| database.json | Direct conversation records and participant IDs |
-| message.json | Message records, sender IDs, conversation IDs, and timestamps |
+The calculator expects SI units as shown. For formulas that divide, the denominator must be non-zero. The work formula assumes a constant force parallel to displacement.
 
-Initial empty data:
+## Request flow
 
-~~~json
-{"users":[],"sessions":[]}
-~~~
+1. GET / returns index.html through the server's template renderer.
+2. The user submits the HTML form to POST /solve.
+3. server parses the form into req.form.
+4. server.gsve validates the submitted values and selects the requested formula.
+5. gs_compute performs the numerical operation in native C on the server.
+6. GSVE creates the result and memory-status fragments and renders index.html.
+7. After the handler and request-local values are released, the server worker runs cycle collection (gc_interval_requests: 1).
 
-~~~json
-{"conversations":[]}
-~~~
+The page contains no JavaScript and does not call fetch, XMLHttpRequest, or any external API. The only browser request after the initial page is the normal form submission to the same server.
 
-~~~json
-{"messages":[]}
-~~~
+## Memory lifecycle and what the status means
 
-Back up these files before replacing or rebuilding a deployment if you need to preserve accounts and messages. The Docker image includes empty starter files; production deployments should use persistent storage for the three files because container filesystems may be replaced during redeployment.
+gs_compute uses temporary numeric buffers for vector/matrix operations and releases those buffers before its native function returns. Where the VM memory API is available, those scratch allocations use its allocator and the matching deallocator. They are not GC-managed objects and are explicitly freed by the module.
 
-## GSVE source distribution
+The gs_compute.collect_cycles() export invokes the VM cycle collector when the runtime exposes the compatible memory API. The page reports the number returned by that collection pass and the VM's tracked-object count when available. The server is configured with gc_interval_requests: 1, so it performs another collection after each request has finished and request-local values have been released.
 
-~~~text
-.
-├── server.gsve
-├── app/
-│   ├── storage.gsve
-│   ├── auth_service.gsve
-│   ├── message_service.gsve
-│   └── view_service.gsve
-├── login.html
-├── register.html
-├── inbox.html
-├── people.html
-├── conversation.html
-├── not-found.html
-├── style.css
-├── auth.json
-├── database.json
-└── message.json
-~~~
-
-The main program uses local source imports:
-
-~~~gsve
-import ./app/auth_service.gsve;
-import ./app/message_service.gsve;
-import ./app/view_service.gsve;
-~~~
-
-These paths are resolved relative to the importing .gsve file by greenServeFE. The helper modules also import their own dependencies. This keeps application code distributed across source files rather than combining everything into server.gsve.
+This does **not** mean that every byte used by the process is immediately returned to the operating system. The C allocator may retain freed pages for reuse, and the process RSS may stay high even though temporary allocations have been freed. The page reports the cleanup operations the runtime can verify; it does not invent a freed-byte count.
 
 ## Native modules
 
-The Docker image installs the latest available catalog release of each module through MacoraOne. No module version is pinned.
-
-~~~bash
-one install greenServeFE
-one install server
-one install auth
-one install gs_json
-one install gs_file
-one install gs_validate
-one install gs_uuid
-one install gs_time
-one install gs_string
-one install construct
-~~~
-
-The application uses:
-
-| Module | Purpose |
+| Module | Responsibility |
 |---|---|
-| server | HTTP routes, form parsing, cookies, redirects, and template responses |
-| auth | PBKDF2 password hashing, password verification, and secure random session tokens |
-| gs_json | JSON parsing, validation, and serialization |
-| gs_file | Reading and writing the JSON data files |
-| gs_validate | Email address validation |
-| gs_uuid | User, conversation, and message identifiers |
-| gs_time | UTC timestamps and session expiry |
-| gs_string | Email normalization and input trimming |
-| construct | HTML escaping for all dynamic template values |
+| server | HTTP listener, GET/POST routing, form parsing, template rendering, response handling |
+| gs_compute | Native numerical functions used by the physics formulas, scratch-buffer allocation/release, memory statistics, cycle-collection entry point |
 
-## Routes
-
-| Method | Route | Purpose |
-|---|---|---|
-| GET | / | Redirect to inbox or login |
-| GET / POST | /register | Create an account |
-| GET / POST | /login | Sign in |
-| POST | /logout | End the current session |
-| GET | /inbox | View conversations |
-| GET | /people | Find another registered user |
-| POST | /conversation | Start or open a direct conversation |
-| GET | /conversation?id=... | View message history |
-| POST | /message | Send a message |
-| GET | /health | Health check |
-| GET | /style.css | Application stylesheet |
-
-The server listens on 0.0.0.0:3000. Static file serving is disabled to prevent access to the JSON data files.
+The Docker build installs the greenServeFE runtime and these modules through MacoraOne. The Docker image also runs the VM, server-module, and physics-compute smoke tests before startup.
 
 ## Run with Docker
 
 ~~~bash
-docker build -t greenservefe-messaging .
-docker run --rm -p 3000:3000 greenservefe-messaging
+docker build -t greenservefe-physics .
+docker run --rm -p 3000:3000 greenservefe-physics
 ~~~
 
 Open http://localhost:3000.
 
-## Deployment and persistence
+## Source layout
 
-The included Docker workflow installs the runtime and native modules, runs a GSVE integration test, starts the HTTP server, and tests account registration, login sessions, direct conversations, message persistence, HTML escaping, and private data-file access.
+~~~text
+.
+├── server.gsve
+├── index.html
+├── style.css
+├── app-test.gsve
+├── server-module-test.gsve
+├── vm-test.gsve
+├── start.sh
+└── Dockerfile
+~~~
 
-For production deployment:
+## Runtime configuration
 
-1. Use HTTPS. The application sets the Secure cookie attribute when the reverse proxy supplies X-Forwarded-Proto: https.
-2. Mount persistent storage for auth.json, database.json, and message.json.
-3. Keep backups of those files.
-4. Do not expose the JSON files through a static file server.
-5. Use a strong deployment-level access policy for the host and its storage.
+The server listens on 0.0.0.0:3000, disables general static-file serving, uses one worker for a predictable per-worker VM lifecycle, limits request bodies to 8 KiB, and runs cycle collection after each completed request. Tune worker count and request limits to the actual deployment's CPU and memory capacity.
 
-This is a direct-message application baseline. It does not yet include group chats, attachments, read receipts, password-reset email, or multi-factor authentication.
+## greenServeFE
+
+greenServeFE is a bytecode virtual machine with reference-counted values and cycle collection. Native modules use the stable GSNativeAPI value interface; the optional versioned memory API exposes allocation/deallocation, tracked-object statistics, and cycle collection. This application uses the existing language and module interfaces without changing the core VM or native ABI.
