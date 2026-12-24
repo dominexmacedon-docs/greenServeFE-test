@@ -206,6 +206,11 @@ func api_memory(req, res) {
     });
 }
 
+func api_method(req, res) {
+    res.type("text/plain");
+    res.send(req.method);
+}
+
 func api_performance(req, res) {
     define result = gs_compute.benchmark_stats(100000);
     res.json({ok: true, benchmark: result});
@@ -226,6 +231,10 @@ server.get("/api/items/:id", api_item);
 server.post("/api/calculate", api_calculate);
 server.get("/api/memory", api_memory);
 server.get("/api/performance", api_performance);
+server.put("/api/method", api_method);
+server.patch("/api/method", api_method);
+server.delete("/api/method", api_method);
+server.options("/api/method", api_method);
 server.any("/*", not_found);
 
 print("greenServeFE Physics Calculator listening on port 3000");
