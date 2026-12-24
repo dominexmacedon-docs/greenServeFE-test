@@ -12,7 +12,7 @@ func memory_panel() {
     define tracked_ok = type(memory.tracked_vm_objects) == "number";
     define collector_ok = type(collected) == "number";
     define scratch_ok = memory.scratch_allocator == "greenServeFE VM memory API";
-    define process_ok = type(process_status) == "string" && len(process_status) > 0;
+    define process_ok = type(process_status) == "string" && process_status != "";
     define passed = api_ok && tracked_ok && collector_ok && scratch_ok && process_ok;
     define status = "FAILED";
     define status_class = "failed";
