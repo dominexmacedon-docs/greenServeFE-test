@@ -183,9 +183,13 @@ func api_item(req, res) {
 }
 
 func api_calculate(req, res) {
-    define a = num(req.form.a);
-    define b = num(req.form.b);
-    if (type(a) == "number" && type(b) == "number") {
+    define raw_a = req.form.a;
+    define raw_b = req.form.b;
+    define a = num(raw_a);
+    define b = num(raw_b);
+    # Require canonical numeric text so invalid strings are not silently treated as zero.
+    if (type(a) == "number" && type(b) == "number" &&
+        str(a) == raw_a && str(b) == raw_b) {
         res.type("text/plain");
         res.send(str(gs_compute.multiply(a, b)));
     } else {
