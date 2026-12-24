@@ -12,16 +12,16 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Install only the runtime and the two native modules used by this application.
+# Pin the runtime and native modules to a mutually compatible release set.
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
     && install_package() { \
-         package="$1"; release_tag="$2"; \
-         if one install "$package"; then \
-           echo "Installed $package through MacoraOne."; \
+         package="$1"; version="$2"; release_tag="$3"; \
+         if one install "$package" "$version"; then \
+           echo "Installed $package $version through MacoraOne."; \
          else \
-           echo "Catalogue unavailable for $package; using its published release asset."; \
+           echo "Catalogue unavailable for $package $version; using its matching release asset."; \
            temp_dir="$(mktemp -d)"; \
            curl -fL --retry 3 "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/$release_tag/$package-linux-x86_64.zip" -o "$temp_dir/package.zip"; \
            unzip -q "$temp_dir/package.zip" -d "$temp_dir/extracted"; \
@@ -36,9 +36,9 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
            rm -rf "$temp_dir"; \
          fi; \
        } \
-    && install_package greenServeFE greenServeFE-v1.0.8 \
-    && install_package server server-v1.0.8 \
-    && install_package gs_compute gs_compute-v1.0.4 \
+    && install_package greenServeFE 1.0.8 greenServeFE-v1.0.8 \
+    && install_package server 1.0.8 server-v1.0.8 \
+    && install_package gs_compute 1.0.4 gs_compute-v1.0.4 \
     && greenServeFE --version \
     && for module in server gs_compute; do test -s "/usr/local/lib/modules/$module.so"; done
 
