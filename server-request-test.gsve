@@ -21,6 +21,13 @@ define calculate = server.request(
     headers
 );
 
+define invalid_calculate = server.request(
+    "POST",
+    "http://127.0.0.1:3000/api/calculate",
+    "a=not-a-number&b=9.8",
+    headers
+);
+
 define put_request = server.request("PUT", "http://127.0.0.1:3000/api/method", "", {});
 define patch_request = server.request("PATCH", "http://127.0.0.1:3000/api/method", "", {});
 define delete_request = server.request("DELETE", "http://127.0.0.1:3000/api/method", "", {});
@@ -36,6 +43,7 @@ define passed =
     echo.body == "Ada Lovelace|3|gsve" &&
     calculate.status == 200 &&
     calculate.body == "117.6" &&
+    invalid_calculate.status == 400 &&
     put_request.status == 200 && put_request.body == "PUT" &&
     patch_request.status == 200 && patch_request.body == "PATCH" &&
     delete_request.status == 200 && delete_request.body == "DELETE" &&
@@ -51,6 +59,7 @@ if (passed) {
     print("item status/body: " + str(item.status) + " / " + item.body);
     print("echo status/body: " + str(echo.status) + " / " + echo.body);
     print("calculate status/body: " + str(calculate.status) + " / " + calculate.body);
+    print("invalid calculation status: " + str(invalid_calculate.status));
     print("PUT/PATCH/DELETE/OPTIONS: " + str(put_request.status) + "/" + str(patch_request.status) + "/" + str(delete_request.status) + "/" + str(options_request.status));
     print("memory status: " + str(memory.status));
     print("performance status: " + str(performance.status));
