@@ -47,7 +47,7 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
            rm -rf "$temp_dir"; \
          fi; \
        } \
-    && install_package greenServeFE 1.0.8 greenServeFE-v1.0.8 \
+    && install_package greenServeFE 1.1.0 greenServeFE-v1.1.0 \
     && install_package server 1.0.8 server-v1.0.8 \
     && install_package gs_compute 1.0.4 gs_compute-v1.0.4 \
     && greenServeFE --version \
