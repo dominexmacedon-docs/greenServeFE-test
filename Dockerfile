@@ -37,7 +37,7 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
          fi; \
        } \
     && install_package greenServeFE greenServeFE-v1.0.8 \
-    && install_package server server-v1.0.7 \
+    && install_package server server-v1.0.8 \
     && install_package gs_compute gs_compute-v1.0.4 \
     && greenServeFE --version \
     && for module in server gs_compute; do test -s "/usr/local/lib/modules/$module.so"; done
