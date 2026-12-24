@@ -62,7 +62,7 @@ This does **not** mean that every byte used by the process is immediately return
 | server | HTTP listener, GET/POST routing, form parsing, template rendering, response handling |
 | gs_compute | Native numerical functions used by the physics formulas, scratch-buffer allocation/release, memory statistics, cycle-collection entry point |
 
-The Docker build installs the greenServeFE runtime and these modules through MacoraOne. The Docker image also runs the VM, server-module, and physics-compute smoke tests before startup.
+The Docker build pins greenServeFE 1.0.8, server 1.0.8, and gs_compute 1.0.4 as a compatible set. The server 1.0.8 shared object contains an unresolved reference to gs_null in its invalid-API fallback path, so the image preloads a tiny ABI-layout-compatible shim for that unused fallback symbol; normal module operations still use the GSNativeAPI callbacks. The final image is multi-stage, so the shim compiler is not included in the runtime image. The Docker image runs the VM, server-module, and physics-compute smoke tests before startup.
 
 ## Run with Docker
 
