@@ -1,0 +1,48 @@
+# Run while server.gsve is listening on 127.0.0.1:3000.
+# This uses the native server HTTP client to make real loopback requests.
+import server;
+
+define health = server.request("GET", "http://127.0.0.1:3000/api/health", "", {});
+define item = server.request("GET", "http://127.0.0.1:3000/api/items/42?source=gsve", "", {});
+
+define headers = {};
+headers["Content-Type"] = "application/x-www-form-urlencoded";
+define echo = server.request(
+    "POST",
+    "http://127.0.0.1:3000/api/echo?source=gsve",
+    "name=Ada+Lovelace&count=3",
+    headers
+);
+
+define calculate = server.request(
+    "POST",
+    "http://127.0.0.1:3000/api/calculate",
+    "a=12&b=9.8",
+    headers
+);
+
+define memory = server.request("GET", "http://127.0.0.1:3000/api/memory", "", {});
+define performance = server.request("GET", "http://127.0.0.1:3000/api/performance", "", {});
+
+define passed =
+    health.status == 200 &&
+    item.status == 200 &&
+    item.body == "42|gsve" &&
+    echo.status == 200 &&
+    echo.body == "Ada Lovelace|3|gsve" &&
+    calculate.status == 200 &&
+    calculate.body == "117.6" &&
+    memory.status == 200 &&
+    performance.status == 200;
+
+if (passed) {
+    print("GREEN_SERVE_FE_REAL_HTTP_REQUEST_TEST_PASS");
+} else {
+    print("GREEN_SERVE_FE_REAL_HTTP_REQUEST_TEST_FAIL");
+    print("health status: " + str(health.status));
+    print("item status/body: " + str(item.status) + " / " + item.body);
+    print("echo status/body: " + str(echo.status) + " / " + echo.body);
+    print("calculate status/body: " + str(calculate.status) + " / " + calculate.body);
+    print("memory status: " + str(memory.status));
+    print("performance status: " + str(performance.status));
+}
