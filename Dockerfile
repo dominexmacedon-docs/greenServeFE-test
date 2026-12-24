@@ -28,13 +28,13 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
     && install_package() { \
-         package="$1"; version="$2"; release_tag="$3"; \
+         package="$1"; version="$2"; release_tag="$3"; release_repo="${4:-greenServeFE-}"; \
          if one install "$package" "$version"; then \
            echo "Installed $package $version through MacoraOne."; \
          else \
            echo "Catalogue unavailable for $package $version; using its matching release asset."; \
            temp_dir="$(mktemp -d)"; \
-           curl -fL --retry 3 "https://github.com/dominexmacedon-docs/greenServeFE-/releases/download/$release_tag/$package-linux-x86_64.zip" -o "$temp_dir/package.zip"; \
+           curl -fL --retry 3 "https://github.com/dominexmacedon-docs/$release_repo/releases/download/$release_tag/$package-linux-x86_64.zip" -o "$temp_dir/package.zip"; \
            unzip -q "$temp_dir/package.zip" -d "$temp_dir/extracted"; \
            if [ "$package" = "greenServeFE" ]; then \
              binary="$(find "$temp_dir/extracted" -type f -name 'greenServeFE' -print -quit)"; \
@@ -50,8 +50,10 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && install_package greenServeFE 1.1.0 greenServeFE-v1.1.0 \
     && install_package server 1.0.8 server-v1.0.8 \
     && install_package gs_compute 1.0.4 gs_compute-v1.0.4 \
+    && install_package construct 1.0.1 construct-build-4 greenServeFE-build \
+    && install_package filesystem 1.0.1 filesystem-build-4-1 greenServeFE-build \
     && greenServeFE --version \
-    && for module in server gs_compute; do test -s "/usr/local/lib/modules/$module.so"; done
+    && for module in server gs_compute construct filesystem; do test -s "/usr/local/lib/modules/$module.so"; done
 
 COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
 ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
@@ -64,7 +66,11 @@ RUN set -euo pipefail \
     && greenServeFE vm-test.gsve \
     && greenServeFE server-module-test.gsve \
     && greenServeFE app-test.gsve | tee /tmp/physics-test.log \
-    && grep -q "GREEN_SERVE_FE_PHYSICS_APP_TEST_PASS" /tmp/physics-test.log
+    && grep -q "GREEN_SERVE_FE_PHYSICS_APP_TEST_PASS" /tmp/physics-test.log \
+    && greenServeFE module-integration-test.gsve | tee /tmp/module-test.log \
+    && grep -q "GREEN_SERVE_FE_NATIVE_MODULE_INTEGRATION_TEST_PASS" /tmp/module-test.log \
+    && greenServeFE memory-performance-test.gsve | tee /tmp/memory-test.log \
+    && grep -q "GREEN_SERVE_FE_MEMORY_PERFORMANCE_TEST_PASS" /tmp/memory-test.log
 
 EXPOSE 3000
 CMD ["/app/start.sh"]
