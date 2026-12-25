@@ -22,8 +22,8 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Install a compatible runtime/module set. The small preload shim supplies
-# the server 1.0.8 module's unused gs_null failure-path symbol reference.
+# Install the compatible runtime and native modules used by the retained
+# VM, server, module-integration, and memory-management test programs.
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
@@ -65,8 +65,8 @@ RUN set -euo pipefail \
     && chmod +x /app/start.sh \
     && greenServeFE vm-test.gsve \
     && greenServeFE server-module-test.gsve \
-    && greenServeFE app-test.gsve | tee /tmp/physics-test.log \
-    && grep -q "GREEN_SERVE_FE_PHYSICS_APP_TEST_PASS" /tmp/physics-test.log \
+    && greenServeFE app-test.gsve | tee /tmp/identity-test.log \
+    && grep -q "GREEN_SERVE_FE_IDENTITY_APP_TEST_PASS" /tmp/identity-test.log \
     && greenServeFE module-integration-test.gsve | tee /tmp/module-test.log \
     && grep -q "GREEN_SERVE_FE_NATIVE_MODULE_INTEGRATION_TEST_PASS" /tmp/module-test.log \
     && greenServeFE memory-performance-test.gsve | tee /tmp/memory-test.log \
