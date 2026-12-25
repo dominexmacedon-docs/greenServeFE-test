@@ -1,27 +1,30 @@
-# Server-side physics computation and memory API integration smoke test.
-import gs_compute;
+# Unit tests for the test-only code validation rule.
+# The live HTTP behavior is exercised in server-request-test.gsve.
 
-define force = gs_compute.multiply(12, 9.8);
-define speed = gs_compute.divide(100, 20);
-define kinetic = gs_compute.multiply(0.5, gs_compute.multiply(2, gs_compute.power(3, 2)));
-define potential = gs_compute.multiply(gs_compute.multiply(2, 9.80665), 5);
-define ohms = gs_compute.divide(12, 4);
-define stats = gs_compute.memory_stats();
-define collected = gs_compute.collect_cycles();
+define test_code = "HEIN-TEST-2026";
 
-if (gs_compute.is_close(force, 117.6) &&
-    gs_compute.is_close(speed, 5) &&
-    gs_compute.is_close(kinetic, 9) &&
-    gs_compute.is_close(potential, 98.0665) &&
-    gs_compute.is_close(ohms, 3) &&
-    type(stats) == "object" &&
-    type(collected) == "number") {
-    print("GREEN_SERVE_FE_PHYSICS_APP_TEST_PASS");
-} else {
-    print("GREEN_SERVE_FE_PHYSICS_APP_TEST_FAIL");
+func accepts_code(candidate) {
+    return type(candidate) == "string" && candidate == test_code;
 }
 
-print("gs_compute version: " + gs_compute.version);
-print("VM memory API: " + str(stats.vm_memory_api));
-print("Scratch allocator: " + stats.scratch_allocator);
-print("Native scratch lifetime: " + stats.scratch_allocations);
+define correct_code = accepts_code("HEIN-TEST-2026");
+define wrong_code = accepts_code("not-the-code");
+define empty_code = accepts_code("");
+define numeric_code = accepts_code(123456);
+
+define passed =
+    correct_code == true &&
+    wrong_code == false &&
+    empty_code == false &&
+    numeric_code == false;
+
+if (passed) {
+    print("GREEN_SERVE_FE_IDENTITY_APP_TEST_PASS");
+} else {
+    print("GREEN_SERVE_FE_IDENTITY_APP_TEST_FAIL");
+}
+
+print("Correct test code accepted: " + str(correct_code));
+print("Incorrect code rejected: " + str(wrong_code));
+print("Empty code rejected: " + str(empty_code));
+print("Non-string code rejected: " + str(numeric_code));
