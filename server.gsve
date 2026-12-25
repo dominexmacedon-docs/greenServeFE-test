@@ -18,7 +18,7 @@ func home(req, res) {
 func verify(req, res) {
     define submitted_code = req.form.code;
     if (type(submitted_code) == "string" && submitted_code == TEST_CODE) {
-        render_home(res, "Congratulations", "success");
+        res.redirect("/success");
     } else {
         res.status(401);
         render_home(res, "Incorrect code. Please try again.", "error");
@@ -27,6 +27,10 @@ func verify(req, res) {
 
 # A plain-text endpoint makes the same backend check easy to exercise
 # with the native HTTP client in server-request-test.gsve.
+func success(req, res) {
+    res.render("success.html", {});
+}
+
 func api_verify(req, res) {
     define submitted_code = req.form.code;
     if (type(submitted_code) == "string" && submitted_code == TEST_CODE) {
@@ -60,6 +64,7 @@ func not_found(req, res) {
 
 server.get("/", home);
 server.post("/verify", verify);
+server.get("/success", success);
 server.post("/api/verify", api_verify);
 server.get("/style.css", stylesheet);
 server.get("/health", health);
