@@ -39,6 +39,11 @@ func api_verify(req, res) {
     }
 }
 
+func stylesheet(req, res) {
+    res.type("text/css");
+    res.sendFile("style.css");
+}
+
 func health(req, res) {
     res.json({
         ok: true,
@@ -56,6 +61,7 @@ func not_found(req, res) {
 server.get("/", home);
 server.post("/verify", verify);
 server.post("/api/verify", api_verify);
+server.get("/style.css", stylesheet);
 server.get("/health", health);
 server.any("/*", not_found);
 
