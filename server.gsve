@@ -1,227 +1,51 @@
-# Server-rendered physics calculator.
-# The browser submits ordinary HTML forms; all calculations run in GSVE on the server.
+# Test-only identity-code demonstration.
+# The browser sends a normal HTML form; validation happens only in GSVE.
 import server;
-import gs_compute;
-import filesystem;
 
-func memory_panel() {
-    define collected = gs_compute.collect_cycles();
-    define memory = gs_compute.memory_stats();
-    define process_status = filesystem.read_text("/proc/self/status");
-    define api_ok = memory.vm_memory_api == true;
-    define tracked_ok = type(memory.tracked_vm_objects) == "number";
-    define collector_ok = type(collected) == "number";
-    define scratch_ok = memory.scratch_allocator == "greenServeFE VM memory API";
-    define process_ok = type(process_status) == "string" && process_status != "";
-    define passed = api_ok && tracked_ok && collector_ok && scratch_ok && process_ok;
-    define status = "FAILED";
-    define status_class = "failed";
-    if (passed) {
-        status = "PASSED";
-        status_class = "passed";
-    } else { print(""); }
-    define tracked_text = "unavailable";
-    if (tracked_ok) { tracked_text = str(memory.tracked_vm_objects); } else { print(""); }
-    define collected_text = "unavailable";
-    if (collector_ok) { collected_text = str(collected); } else { print(""); }
-    define process_text = "Process status could not be read from /proc/self/status.";
-    if (process_ok) { process_text = process_status; } else { print(""); }
-    return "<section class=\"memory-panel\"><h2>Live process and memory validation</h2>" +
-        "<p class=\"validation-status " + status_class + "\">" + status + "</p>" +
-        "<p><strong>VM memory API:</strong> " + str(api_ok) + "</p>" +
-        "<p><strong>Tracked VM objects:</strong> " + tracked_text + "</p>" +
-        "<p><strong>Explicit collection result:</strong> " + collected_text + " object(s) reclaimed</p>" +
-        "<p><strong>Native scratch allocator:</strong> " + memory.scratch_allocator + "</p>" +
-        "<h3>Live Linux process metrics (/proc/self/status)</h3>" +
-        "<pre class=\"process-status\">" + process_text + "</pre>" +
-        "<p class=\"muted\">PASSED requires a working VM memory API, numeric tracking and collection results, VM-backed scratch allocation, and readable live process status. This reports process counters directly; it does not infer that RSS must fall after freeing memory.</p></section>";
-}
-func render_home(res, result_panel, error_panel, a_text, b_text) {
+define TEST_CODE = "HEIN-TEST-2026";
+
+func render_home(res, feedback, feedback_class) {
     res.render("index.html", {
-        result_panel: result_panel,
-        error_panel: error_panel,
-        a_value: a_text,
-        b_value: b_text,
-        memory_panel: memory_panel()
+        feedback: feedback,
+        feedback_class: feedback_class
     });
 }
 
 func home(req, res) {
-    render_home(res, "", "", "", "");
+    render_home(res, "", "");
 }
 
-func solve(req, res) {
-    define problem = req.form.problem;
-    define a = num(req.form.a);
-    define b = num(req.form.b);
-    define answer = null;
-    define formula = "";
-    define unit = "";
-    define supported = false;
-    define error_panel = "";
-    define result_panel = "";
-
-    if (type(a) == "number" && type(b) == "number") {
-        if (problem == "force") {
-            answer = gs_compute.multiply(a, b);
-            formula = "Force = mass × acceleration (F = m × a)";
-            unit = "N";
-            supported = true;
-        } else { print(""); }
-        if (problem == "speed") {
-            answer = gs_compute.divide(a, b);
-            formula = "Average speed = distance ÷ time";
-            unit = "m/s";
-            supported = true;
-        } else { print(""); }
-        if (problem == "acceleration") {
-            answer = gs_compute.divide(a, b);
-            formula = "Average acceleration = change in velocity ÷ time";
-            unit = "m/s²";
-            supported = true;
-        } else { print(""); }
-        if (problem == "kinetic") {
-            answer = gs_compute.multiply(0.5, gs_compute.multiply(a, gs_compute.power(b, 2)));
-            formula = "Kinetic energy = ½ × mass × velocity²";
-            unit = "J";
-            supported = true;
-        } else { print(""); }
-        if (problem == "potential") {
-            answer = gs_compute.multiply(gs_compute.multiply(a, 9.80665), b);
-            formula = "Gravitational potential energy = mass × g × height (g = 9.80665 m/s²)";
-            unit = "J";
-            supported = true;
-        } else { print(""); }
-        if (problem == "momentum") {
-            answer = gs_compute.multiply(a, b);
-            formula = "Momentum = mass × velocity";
-            unit = "kg·m/s";
-            supported = true;
-        } else { print(""); }
-        if (problem == "density") {
-            answer = gs_compute.divide(a, b);
-            formula = "Density = mass ÷ volume";
-            unit = "kg/m³";
-            supported = true;
-        } else { print(""); }
-        if (problem == "pressure") {
-            answer = gs_compute.divide(a, b);
-            formula = "Pressure = force ÷ area";
-            unit = "Pa";
-            supported = true;
-        } else { print(""); }
-        if (problem == "weight") {
-            answer = gs_compute.multiply(a, 9.80665);
-            formula = "Weight = mass × g (g = 9.80665 m/s²)";
-            unit = "N";
-            supported = true;
-        } else { print(""); }
-        if (problem == "ohm") {
-            answer = gs_compute.divide(a, b);
-            formula = "Electric current = voltage ÷ resistance (I = V ÷ R)";
-            unit = "A";
-            supported = true;
-        } else { print(""); }
-        if (problem == "wave") {
-            answer = gs_compute.multiply(a, b);
-            formula = "Wave speed = frequency × wavelength";
-            unit = "m/s";
-            supported = true;
-        } else { print(""); }
-        if (problem == "work") {
-            answer = gs_compute.multiply(a, b);
-            formula = "Work = force × distance (constant force, parallel displacement)";
-            unit = "J";
-            supported = true;
-        } else { print(""); }
-        if (problem == "power") {
-            answer = gs_compute.divide(a, b);
-            formula = "Power = work ÷ time";
-            unit = "W";
-            supported = true;
-        } else { print(""); }
-        if (!supported) {
-            error_panel = "<p class=\"error\">Choose one of the supported physics problems.</p>";
-        } else {
-            if (type(answer) == "number") {
-                result_panel = "<section class=\"result-panel\"><p class=\"eyebrow\">SERVER-CALCULATED RESULT</p><h2>" +
-                    formula + "</h2><p class=\"values\">A = " + str(a) + " · B = " + str(b) +
-                    "</p><p class=\"answer\">" + str(answer) + " <span>" + unit +
-                    "</span></p><p class=\"muted\">Calculated by gs_compute on the server.</p></section>";
-            } else {
-                error_panel = "<p class=\"error\">These values cannot produce a valid finite result. Check the inputs and avoid division by zero.</p>";
-            }
-        }
+func verify(req, res) {
+    define submitted_code = req.form.code;
+    if (type(submitted_code) == "string" && submitted_code == TEST_CODE) {
+        render_home(res, "Congratulations", "success");
     } else {
-        error_panel = "<p class=\"error\">Enter valid numeric values for both inputs.</p>";
+        res.status(401);
+        render_home(res, "Incorrect code. Please try again.", "error");
     }
-
-    define a_text = "";
-    define b_text = "";
-    if (type(a) == "number") { a_text = str(a); } else { a_text = ""; }
-    if (type(b) == "number") { b_text = str(b); } else { b_text = ""; }
-    render_home(res, result_panel, error_panel, a_text, b_text);
 }
 
-func stylesheet(req, res) {
-    res.type("text/css");
-    res.sendFile("style.css");
+# A plain-text endpoint makes the same backend check easy to exercise
+# with the native HTTP client in server-request-test.gsve.
+func api_verify(req, res) {
+    define submitted_code = req.form.code;
+    if (type(submitted_code) == "string" && submitted_code == TEST_CODE) {
+        res.type("text/plain");
+        res.send("Congratulations");
+    } else {
+        res.status(401);
+        res.type("text/plain");
+        res.send("Incorrect code");
+    }
 }
 
 func health(req, res) {
-    res.json({ok: true, application: "greenServeFE Physics Calculator", computation: "server-side"});
-}
-
-func api_health(req, res) {
-    res.json({ok: true, service: "greenServeFE-test", runtime: "greenServeFE", endpoint: "health"});
-}
-
-func api_echo(req, res) {
-    res.type("text/plain");
-    res.send(req.form.name + "|" + req.form.count + "|" + req.query.source);
-}
-
-func api_item(req, res) {
-    res.type("text/plain");
-    res.send(req.params.id + "|" + req.query.source);
-}
-
-func api_calculate(req, res) {
-    define raw_a = req.form.a;
-    define raw_b = req.form.b;
-    define a = num(raw_a);
-    define b = num(raw_b);
-    # Require canonical numeric text so invalid strings are not silently treated as zero.
-    if (type(a) == "number" && type(b) == "number" &&
-        str(a) == raw_a && str(b) == raw_b) {
-        res.type("text/plain");
-        res.send(str(gs_compute.multiply(a, b)));
-    } else {
-        res.status(400);
-        res.send("invalid numeric input");
-    }
-}
-
-func api_memory(req, res) {
-    define collected = gs_compute.collect_cycles();
-    define memory = gs_compute.memory_stats();
     res.json({
         ok: true,
-        collected: collected,
-        vm_memory_api: memory.vm_memory_api,
-        tracked_vm_objects: memory.tracked_vm_objects,
-        scratch_allocator: memory.scratch_allocator
+        application: "Prove that you are Hein Htut Aung",
+        validation: "server-side",
+        mode: "testing"
     });
-}
-
-func api_method(req, res) {
-    res.type("text/plain");
-    res.send(req.method);
-}
-
-func api_performance(req, res) {
-    define result = gs_compute.benchmark_stats(100000);
-    res.json({ok: true, benchmark: result});
 }
 
 func not_found(req, res) {
@@ -230,22 +54,12 @@ func not_found(req, res) {
 }
 
 server.get("/", home);
-server.post("/solve", solve);
-server.get("/style.css", stylesheet);
+server.post("/verify", verify);
+server.post("/api/verify", api_verify);
 server.get("/health", health);
-server.get("/api/health", api_health);
-server.post("/api/echo", api_echo);
-server.get("/api/items/:id", api_item);
-server.post("/api/calculate", api_calculate);
-server.get("/api/memory", api_memory);
-server.get("/api/performance", api_performance);
-server.put("/api/method", api_method);
-server.patch("/api/method", api_method);
-server.delete("/api/method", api_method);
-server.options("/api/method", api_method);
 server.any("/*", not_found);
 
-print("greenServeFE Physics Calculator listening on port 3000");
+print("greenServeFE test-code application listening on port 3000");
 server.serve(".", 3000, {
     host: "0.0.0.0",
     index: "index.html",
