@@ -15,11 +15,10 @@ if (GOOGLE_CLIENT_ID == null || GOOGLE_CLIENT_ID == "") {
 } else {
 }
 
-define PUBLIC_BASE_URL = system.env_get("PUBLIC_BASE_URL");
-if (PUBLIC_BASE_URL == null || PUBLIC_BASE_URL == "") {
-    PUBLIC_BASE_URL = "http://localhost:3000";
-} else {
-}
+# This application is deployed at a fixed public HTTPS origin.
+# Do not derive the Google Identity Services callback from localhost or
+# from an optional deployment environment variable.
+define PUBLIC_BASE_URL = "https://greenservefe-test.ethiodeploy.app";
 
 define SESSION_DIR = "/tmp/youthrive-sessions";
 define SESSION_COUNTER = 0;
