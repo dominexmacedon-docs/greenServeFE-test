@@ -54,7 +54,9 @@ func _result(response) {
         "url": response.url,
         "error": response.error
     };
-    if (!_ok(response.status) && data != null && data.error != null) {
+    # HTTP failures may return plain text or proxy-generated bodies.
+    # Only inspect the error field when JSON parsing produced an object.
+    if (!_ok(response.status) && type(data) == "object" && data.error != null) {
         output["error"] = data.error;
     } else {
     }
