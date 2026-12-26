@@ -89,7 +89,7 @@ func create_session_id() {
 }
 
 func save_session(auth_data) {
-    if (auth_data == null || auth_data.idToken == null ||
+    if (type(auth_data) != "object" || auth_data.idToken == null ||
         auth_data.refreshToken == null) {
         return null;
     } else {
@@ -140,7 +140,7 @@ func load_session(req) {
     }
 
     define session = gs_json.parse(raw);
-    if (session == null || session.refreshToken == null) {
+    if (type(session) != "object" || session.refreshToken == null) {
         filesystem.unlink(path);
         return null;
     } else {
@@ -149,7 +149,7 @@ func load_session(req) {
     # Refresh on each protected request. Firebase rotates refresh tokens;
     # the replacement pair is written only to this browser's server session.
     define refreshed = firebase.auth_refresh_exchange(session.refreshToken);
-    if (refreshed == null || !refreshed.ok || refreshed.data == null ||
+    if (refreshed == null || !refreshed.ok || type(refreshed.data) != "object" ||
         refreshed.data.idToken == null || refreshed.data.refreshToken == null) {
         filesystem.unlink(path);
         return null;
@@ -228,9 +228,15 @@ func google_auth(req, res) {
     }
 
     define exchanged = firebase.auth_google_exchange(credential, PUBLIC_BASE_URL + "/");
-    if (exchanged == null || !exchanged.ok || exchanged.data == null ||
+    if (exchanged == null || !exchanged.ok || type(exchanged.data) != "object" ||
         exchanged.data.idToken == null || exchanged.data.refreshToken == null) {
-        render_login(res, "Firebase could not verify this Google account. Check that Google sign-in is enabled for this Firebase project.", 401);
+        if (exchanged == null) {
+            print("Google sign-in exchange returned no Firebase response");
+        } else {
+            print("Google sign-in exchange failed: HTTP " + str(exchanged.status) +
+                  " - " + str(exchanged.error));
+        }
+        render_login(res, "Firebase could not verify this Google account. Check the server logs for the Firebase response status and error.", 401);
         return;
     } else {
     }
