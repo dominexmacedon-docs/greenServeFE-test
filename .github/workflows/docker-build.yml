@@ -51,7 +51,7 @@ jobs:
           echo "Logout HTTP status: $logout_status"
           cat /tmp/youthrive-logout.headers
           test "$logout_status" = "303"
-          grep -qi '^Set-Cookie: youthrive_session=;.*Max-Age=0' /tmp/youthrive-logout.headers
+          grep -qi '^Set-Cookie: youthrive_session=expired;.*Max-Age=0' /tmp/youthrive-logout.headers
 
           docker exec youthrive-test greenServeFE server-request-test.gsve \
             | tee /tmp/youthrive-http-test.log
