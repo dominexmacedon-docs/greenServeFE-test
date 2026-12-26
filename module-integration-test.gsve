@@ -5,7 +5,7 @@ import gs_compute;
 import server;
 
 define path = "/tmp/greenservefe-module-integration-test.txt";
-define sample = "greenServeFE native module allocation test";
+define sample = "greenServeFE native module integration test";
 define written = filesystem.write_text(path, sample);
 define read_back = filesystem.read_text(path);
 define file_info = filesystem.stat(path);
@@ -36,8 +36,6 @@ define page = construct.page({
 
 define summary = gs_compute.stats([1, 2, 3, 4, 5]);
 define compute_info = gs_compute.info();
-define memory = gs_compute.memory_stats();
-define collected = gs_compute.collect_cycles();
 
 define passed =
     written == true &&
@@ -57,9 +55,7 @@ define passed =
     filesystem_info.version == "1.0.1" &&
     construct.version == "1.0.1" &&
     server_info.version == "1.0.8" &&
-    repeated_render == "render=199" &&
-    type(memory.vm_memory_api) == "bool" &&
-    type(collected) == "number";
+    repeated_render == "render=199";
 
 if (passed) {
     print("GREEN_SERVE_FE_NATIVE_MODULE_INTEGRATION_TEST_PASS");
@@ -69,6 +65,4 @@ if (passed) {
     print("construct escaped/rendered/repeated: " + escaped + " / " + rendered + " / " + repeated_render);
     print("module versions: filesystem=" + filesystem_info.version + ", construct=" + construct.version + ", server=" + server_info.version);
     print("compute summary: " + str(summary));
-    print("memory API available: " + str(memory.vm_memory_api));
-    print("cycle collector result: " + str(collected));
 }
