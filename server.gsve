@@ -1,46 +1,253 @@
-# Test-only identity-code demonstration.
-# The browser sends a normal HTML form; validation happens only in GSVE.
+# Youthrive Google sign-in application.
+# HTML files are presentation templates; all application routing and auth
+# decisions run in this GSVE backend.
+
 import server;
+import firebase;
+import filesystem;
+import system;
+import gs_json;
+import construct;
 
-define TEST_CODE = "HEIN-TEST-2026";
+define GOOGLE_CLIENT_ID = system.env_get("GOOGLE_CLIENT_ID");
+if (GOOGLE_CLIENT_ID == null || GOOGLE_CLIENT_ID == "") {
+    GOOGLE_CLIENT_ID = "509912762449-odqkjg5jfrtloc4bse5ad30vicd7586u.apps.googleusercontent.com";
+} else {
+}
 
-func render_home(res, feedback, feedback_class) {
+define PUBLIC_BASE_URL = system.env_get("PUBLIC_BASE_URL");
+if (PUBLIC_BASE_URL == null || PUBLIC_BASE_URL == "") {
+    PUBLIC_BASE_URL = "http://localhost:3000";
+} else {
+}
+
+define SESSION_DIR = "/tmp/youthrive-sessions";
+define SESSION_COUNTER = 0;
+define PROCESS_ID = str(system.info().pid);
+
+filesystem.mkdirs(SESSION_DIR, 448);
+filesystem.chmod(SESSION_DIR, 448);
+
+define firebase_init = firebase.initialize({
+    "apiKey": "AIzaSyBCwmQ07qcLH3Bkh-allC_aHvs1JC0qQhs",
+    "authDomain": "youthrive-organization.firebaseapp.com",
+    "projectId": "youthrive-organization",
+    "storageBucket": "youthrive-organization.firebasestorage.app",
+    "messagingSenderId": "509912762449",
+    "appId": "1:509912762449:web:301a09fa360849017cd070",
+    "measurementId": "G-E8Y7VYX682"
+});
+
+if (!firebase_init.ok) {
+    print("Firebase initialization failed: " + str(firebase_init.error));
+} else {
+    print("Firebase initialized for project youthrive-organization");
+}
+
+func valid_session_id(value) {
+    if (type(value) != "string" || len(value) != 64) {
+        return false;
+    } else {
+    }
+    define i = 0;
+    while (i < len(value)) {
+        define character = value[i];
+        if (!((character >= "0" && character <= "9") ||
+              (character >= "a" && character <= "f"))) {
+            return false;
+        } else {
+        }
+        i = i + 1;
+    }
+    return true;
+}
+
+func session_file(session_id) {
+    return SESSION_DIR + "/" + session_id + ".json";
+}
+
+func create_session_id() {
+    SESSION_COUNTER = SESSION_COUNTER + 1;
+    define random_file = SESSION_DIR + "/.random-" + PROCESS_ID + "-" + str(SESSION_COUNTER);
+    define random_result = system.run([
+        "dd",
+        "if=/dev/urandom",
+        "of=" + random_file,
+        "bs=32",
+        "count=1",
+        "status=none"
+    ]);
+    if (random_result == null || random_result.exit_code != 0) {
+        return null;
+    } else {
+    }
+    define session_id = filesystem.read_hex(random_file);
+    filesystem.unlink(random_file);
+    if (!valid_session_id(session_id)) {
+        return null;
+    } else {
+    }
+    return session_id;
+}
+
+func save_session(auth_data) {
+    if (auth_data == null || auth_data.idToken == null ||
+        auth_data.refreshToken == null) {
+        return null;
+    } else {
+    }
+
+    define session_id = create_session_id();
+    if (session_id == null) {
+        return null;
+    } else {
+    }
+
+    define display_name = auth_data.displayName;
+    if (display_name == null || display_name == "") {
+        display_name = auth_data.email;
+    } else {
+    }
+
+    define session = {
+        "idToken": auth_data.idToken,
+        "refreshToken": auth_data.refreshToken,
+        "localId": auth_data.localId,
+        "displayName": display_name,
+        "email": auth_data.email,
+        "photoUrl": auth_data.photoUrl
+    };
+
+    define path = session_file(session_id);
+    if (!filesystem.write_text(path, gs_json.stringify(session))) {
+        return null;
+    } else {
+    }
+    filesystem.chmod(path, 384);
+    return session_id;
+}
+
+func load_session(req) {
+    define session_id = req.cookies.youthrive_session;
+    if (!valid_session_id(session_id)) {
+        return null;
+    } else {
+    }
+
+    define path = session_file(session_id);
+    define raw = filesystem.read_text(path);
+    if (raw == null || len(raw) == 0) {
+        return null;
+    } else {
+    }
+
+    define session = gs_json.parse(raw);
+    if (session == null || session.refreshToken == null) {
+        filesystem.unlink(path);
+        return null;
+    } else {
+    }
+
+    # Refresh on each protected request. Firebase rotates refresh tokens;
+    # the replacement pair is written only to this browser's server session.
+    define refreshed = firebase.auth_refresh_exchange(session.refreshToken);
+    if (refreshed == null || !refreshed.ok || refreshed.data == null ||
+        refreshed.data.idToken == null || refreshed.data.refreshToken == null) {
+        filesystem.unlink(path);
+        return null;
+    } else {
+    }
+
+    session.idToken = refreshed.data.idToken;
+    session.refreshToken = refreshed.data.refreshToken;
+    if (!filesystem.write_text(path, gs_json.stringify(session))) {
+        return null;
+    } else {
+    }
+    filesystem.chmod(path, 384);
+    return session;
+}
+
+func render_login(res, message, status_code) {
+    res.status(status_code);
     res.render("index.html", {
-        feedback: feedback,
-        feedback_class: feedback_class
+        "google_client_id": construct.escape(GOOGLE_CLIENT_ID),
+        "login_uri": construct.escape(PUBLIC_BASE_URL + "/auth/google"),
+        "error_message": construct.escape(message)
     });
 }
 
 func home(req, res) {
-    render_home(res, "", "");
-}
-
-func verify(req, res) {
-    define submitted_code = req.form.code;
-    if (type(submitted_code) == "string" && submitted_code == TEST_CODE) {
-        res.redirect("/success");
+    define session = load_session(req);
+    if (session == null) {
+        res.redirect("/");
+        return;
     } else {
-        res.status(401);
-        render_home(res, "Incorrect code. Please try again.", "error");
     }
-}
-
-# A plain-text endpoint makes the same backend check easy to exercise
-# with the native HTTP client in server-request-test.gsve.
-func success(req, res) {
-    res.render("success.html", {});
-}
-
-func api_verify(req, res) {
-    define submitted_code = req.form.code;
-    if (type(submitted_code) == "string" && submitted_code == TEST_CODE) {
-        res.type("text/plain");
-        res.send("Congratulations");
+    define display_name = session.displayName;
+    if (display_name == null || display_name == "") {
+        display_name = "Youthrive member";
     } else {
-        res.status(401);
-        res.type("text/plain");
-        res.send("Incorrect code");
     }
+    define email = session.email;
+    if (email == null) {
+        email = "";
+    } else {
+    }
+    res.render("home.html", {
+        "display_name": construct.escape(display_name),
+        "email": construct.escape(email)
+    });
+}
+
+func google_auth(req, res) {
+    # Google Identity Services posts both values. Comparing them is the
+    # required double-submit CSRF check before exchanging the Google ID token.
+    define csrf_cookie = req.cookies.g_csrf_token;
+    define csrf_form = req.form.g_csrf_token;
+    if (type(csrf_cookie) != "string" || type(csrf_form) != "string" ||
+        csrf_cookie == "" || csrf_cookie != csrf_form) {
+        render_login(res, "Google sign-in could not be verified. Please try again.", 400);
+        return;
+    } else {
+    }
+
+    define credential = req.form.credential;
+    if (type(credential) != "string" || len(credential) < 100) {
+        render_login(res, "Google did not return a valid sign-in credential.", 400);
+        return;
+    } else {
+    }
+
+    define exchanged = firebase.auth_google_exchange(credential, PUBLIC_BASE_URL + "/");
+    if (exchanged == null || !exchanged.ok || exchanged.data == null ||
+        exchanged.data.idToken == null || exchanged.data.refreshToken == null) {
+        render_login(res, "Firebase could not verify this Google account. Check that Google sign-in is enabled for this Firebase project.", 401);
+        return;
+    } else {
+    }
+
+    define session_id = save_session(exchanged.data);
+    if (session_id == null) {
+        render_login(res, "The server could not create a secure sign-in session. Please try again.", 500);
+        return;
+    } else {
+    }
+
+    # Secure + HttpOnly + SameSite=Lax cookie; the Firebase tokens never
+    # leave the server-side session file.
+    res.cookie("youthrive_session", session_id, 2592000, true);
+    res.redirect("/home");
+}
+
+func logout(req, res) {
+    define session_id = req.cookies.youthrive_session;
+    if (valid_session_id(session_id)) {
+        filesystem.unlink(session_file(session_id));
+    } else {
+    }
+    res.clearCookie("youthrive_session");
+    res.redirect("/");
 }
 
 func stylesheet(req, res) {
@@ -50,32 +257,33 @@ func stylesheet(req, res) {
 
 func not_found(req, res) {
     res.status(404);
+    res.type("text/plain");
     res.send("Not found");
 }
 
 server.get("/", home);
-server.post("/verify", verify);
-server.get("/success", success);
-server.post("/api/verify", api_verify);
+server.post("/auth/google", google_auth);
+server.get("/home", home);
+server.post("/logout", logout);
 server.get("/style.css", stylesheet);
 server.any("/*", not_found);
 
-print("greenServeFE test-code application listening on port 3000");
+print("Youthrive Google sign-in application listening on port 3000");
 server.serve(".", 3000, {
-    host: "0.0.0.0",
-    index: "index.html",
-    static: false,
-    workers: 1,
-    backlog: 128,
-    request_timeout: 30,
-    max_body_size: 8192,
-    max_keep_alive_requests: 200,
-    gc_interval_requests: 1,
-    max_connections_per_worker: 10000,
-    headers: {
+    "host": "0.0.0.0",
+    "index": "index.html",
+    "static": false,
+    "workers": 1,
+    "backlog": 128,
+    "request_timeout": 30,
+    "max_body_size": 16384,
+    "max_keep_alive_requests": 200,
+    "gc_interval_requests": 1,
+    "max_connections_per_worker": 10000,
+    "headers": {
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "same-origin",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
         "X-Frame-Options": "DENY",
-        "Content-Security-Policy": "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com; img-src 'self' https://lh3.googleusercontent.com data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
     }
 });
