@@ -21,7 +21,7 @@ define passed =
     initialized.projectId == "youthrive-organization" &&
     firebase.is_initialized() == true &&
     info.name == "firebase" &&
-    info.version == "1.0.0" &&
+    info.version == "1.0.1" &&
     info.status == "ready" &&
     google_auth_feature == "Google Identity Services ID-token exchange (stateless)" &&
     missing_google_credentials.ok == false &&
