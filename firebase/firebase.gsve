@@ -11,7 +11,7 @@ import filesystem;
 import system;
 import gs_json;
 
-define version = "1.0.0";
+define version = "1.0.1";
 define auth_base = "https://identitytoolkit.googleapis.com/v1";
 define secure_token_base = "https://securetoken.googleapis.com/v1";
 define firestore_base = "https://firestore.googleapis.com/v1";
@@ -253,7 +253,7 @@ func auth_refresh_exchange(refresh_token) {
         "application/x-www-form-urlencoded",
         false
     );
-    if (!response.ok || response.data == null) {
+    if (!response.ok || type(response.data) != "object") {
         return response;
     } else {
     }
