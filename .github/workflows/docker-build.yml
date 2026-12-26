@@ -1,5 +1,4 @@
-# CI checks the server-rendered physics calculator, native modules, and VM memory cleanup.
-name: Build greenServeFE physics calculator
+name: Build greenServeFE identity demo
 
 on:
   push:
@@ -12,81 +11,40 @@ permissions:
 
 jobs:
   docker-build:
-    name: Build and verify physics calculator
+    name: Build and verify identity demo
     runs-on: ubuntu-24.04
     steps:
-      - name: Check out physics calculator repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Build Docker image and run GSVE tests
-        run: docker build --pull -t greenservefe-physics .
+        run: docker build --pull -t greenservefe-identity-test .
 
-      - name: Test server-rendered calculator and memory status
+      - name: Test server-rendered identity demo
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name greenservefe-physics -p 3000:3000 greenservefe-physics
+          docker run -d --name greenservefe-identity-test -p 3000:3000 greenservefe-identity-test
           cleanup() {
-            docker logs greenservefe-physics || true
-            docker rm -f greenservefe-physics >/dev/null 2>&1 || true
+            docker logs greenservefe-identity-test || true
+            docker rm -f greenservefe-identity-test >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
           curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:3000/health | grep -q 'greenServeFE Physics Calculator'
+            http://127.0.0.1:3000/ -o /tmp/identity.html
+          grep -q 'Prove that you are Hein Htut Aung' /tmp/identity.html
+          grep -q 'method="post" action="/verify"' /tmp/identity.html
+          grep -q 'name="code"' /tmp/identity.html
+          ! grep -qi '<script' /tmp/identity.html
+          ! grep -qi 'fetch(' /tmp/identity.html
+          ! grep -qi 'XMLHttpRequest' /tmp/identity.html
 
-          docker exec greenservefe-physics greenServeFE server-request-test.gsve \
-            | tee /tmp/gsve-http-test.log
-          grep -q "GREEN_SERVE_FE_REAL_HTTP_REQUEST_TEST_PASS" /tmp/gsve-http-test.log
-
-          # Exercise repeated live requests and print measured client-side latency.
-          for i in $(seq 1 10); do
-            curl --fail --silent --show-error -o /dev/null \
-              -w "health_request_${i}_seconds=%{time_total}\n" \
-              http://127.0.0.1:3000/api/health
-          done
-
-          not_found_status="$(curl --silent --output /dev/null --write-out '%{http_code}' \
-            http://127.0.0.1:3000/route-that-does-not-exist)"
-          test "$not_found_status" = "404"
-
-          curl --fail --silent --show-error http://127.0.0.1:3000/ -o /tmp/calculator.html
-          grep -q 'Physics calculator' /tmp/calculator.html
-          grep -q 'method="post" action="/solve"' /tmp/calculator.html
-          grep -q 'name="problem"' /tmp/calculator.html
-          grep -q 'Memory cleanup' /tmp/calculator.html
-          grep -q 'Native scratch buffers' /tmp/calculator.html
-          ! grep -qi '<script' /tmp/calculator.html
-          ! grep -qi 'fetch(' /tmp/calculator.html
-          ! grep -qi 'XMLHttpRequest' /tmp/calculator.html
+          docker exec greenservefe-identity-test greenServeFE server-request-test.gsve \
+            | tee /tmp/identity-http-test.log
+          grep -q "GREEN_SERVE_FE_REAL_HTTP_IDENTITY_TEST_PASS" /tmp/identity-http-test.log
 
           curl --fail --silent --show-error http://127.0.0.1:3000/style.css \
             | grep -q 'font-family'
 
-          curl --fail --silent --show-error -X POST \
-            -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data-urlencode 'problem=force' \
-            --data-urlencode 'a=12' \
-            --data-urlencode 'b=9.8' \
-            http://127.0.0.1:3000/solve -o /tmp/force-result.html
-          grep -q '117.6' /tmp/force-result.html
-          grep -q 'SERVER-CALCULATED RESULT' /tmp/force-result.html
-          grep -q 'Calculated by gs_compute on the server' /tmp/force-result.html
-
-          curl --fail --silent --show-error -X POST \
-            -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data-urlencode 'problem=kinetic' \
-            --data-urlencode 'a=2' \
-            --data-urlencode 'b=3' \
-            http://127.0.0.1:3000/solve -o /tmp/kinetic-result.html
-          grep -q '9 <span>J</span>' /tmp/kinetic-result.html
-
-          curl --fail --silent --show-error -X POST \
-            -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data-urlencode 'problem=speed' \
-            --data-urlencode 'a=12' \
-            --data-urlencode 'b=0' \
-            http://127.0.0.1:3000/solve -o /tmp/invalid-result.html
-          grep -q 'cannot produce a valid finite result' /tmp/invalid-result.html
-
-          echo "GREEN_SERVE_FE_PHYSICS_HTTP_TEST_PASS"
+          echo "GREEN_SERVE_FE_IDENTITY_HTTP_TEST_PASS"
