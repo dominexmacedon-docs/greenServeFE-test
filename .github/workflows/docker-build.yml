@@ -1,4 +1,4 @@
-name: Build greenServeFE identity demo
+name: Build and verify Youthrive Google sign-in app
 
 on:
   push:
@@ -11,40 +11,46 @@ permissions:
 
 jobs:
   docker-build:
-    name: Build and verify identity demo
+    name: Build and verify Youthrive
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Build Docker image and run GSVE tests
-        run: docker build --pull -t greenservefe-identity-test .
+        run: docker build --pull -t youthrive-test .
 
-      - name: Test server-rendered identity demo
+      - name: Test the running Youthrive application
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name greenservefe-identity-test -p 3000:3000 greenservefe-identity-test
+          docker run -d --name youthrive-test -p 3000:3000 youthrive-test
           cleanup() {
-            docker logs greenservefe-identity-test || true
-            docker rm -f greenservefe-identity-test >/dev/null 2>&1 || true
+            docker logs youthrive-test || true
+            docker rm -f youthrive-test >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
           curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:3000/ -o /tmp/identity.html
-          grep -q 'Prove that you are Hein Htut Aung' /tmp/identity.html
-          grep -q 'method="post" action="/verify"' /tmp/identity.html
-          grep -q 'name="code"' /tmp/identity.html
-          ! grep -qi '<script' /tmp/identity.html
-          ! grep -qi 'fetch(' /tmp/identity.html
-          ! grep -qi 'XMLHttpRequest' /tmp/identity.html
+            http://127.0.0.1:3000/ -o /tmp/youthrive-login.html
+          grep -q 'Youthrive' /tmp/youthrive-login.html
+          grep -q 'g_id_signin' /tmp/youthrive-login.html
+          grep -q 'accounts.google.com/gsi/client' /tmp/youthrive-login.html
+          grep -q 'data-client_id=' /tmp/youthrive-login.html
+          grep -q 'data-login_uri=' /tmp/youthrive-login.html
+          ! grep -qi 'HEIN-TEST-2026' /tmp/youthrive-login.html
+          ! grep -qi 'Hein Htut Aung' /tmp/youthrive-login.html
 
-          docker exec greenservefe-identity-test greenServeFE server-request-test.gsve \
-            | tee /tmp/identity-http-test.log
-          grep -q "GREEN_SERVE_FE_REAL_HTTP_IDENTITY_TEST_PASS" /tmp/identity-http-test.log
+          protected_result="$(curl --location --silent --show-error --output /tmp/youthrive-protected.html --write-out '%{http_code} %{url_effective}' http://127.0.0.1:3000/home)"
+          test "$protected_result" = "200 http://127.0.0.1:3000/"
+          grep -q 'g_id_signin' /tmp/youthrive-protected.html
+
+          docker exec youthrive-test greenServeFE server-request-test.gsve \
+            | tee /tmp/youthrive-http-test.log
+          grep -q "GREEN_SERVE_FE_YOUTHRIVE_HTTP_TEST_PASS" /tmp/youthrive-http-test.log
 
           curl --fail --silent --show-error http://127.0.0.1:3000/style.css \
             | grep -q 'font-family'
 
-          echo "GREEN_SERVE_FE_IDENTITY_HTTP_TEST_PASS"
+          echo "GREEN_SERVE_FE_YOUTHRIVE_DEPLOYED_HTTP_TEST_PASS"
