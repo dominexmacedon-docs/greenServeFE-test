@@ -247,6 +247,7 @@ func google_auth(req, res) {
     # Secure + HttpOnly + SameSite=Lax cookie; the Firebase tokens never
     # leave the server-side session file.
     res.cookie("youthrive_session", session_id, 2592000, true);
+    res.status(303);
     res.redirect("/home");
 }
 
@@ -257,6 +258,7 @@ func logout(req, res) {
     } else {
     }
     res.clearCookie("youthrive_session");
+    res.status(303);
     res.redirect("/");
 }
 
