@@ -15,6 +15,8 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
 ENV GREENSERVE_MODULE_PATH=/usr/local/lib/modules
 ENV PORT=3000
+ENV GOOGLE_CLIENT_ID="509912762449-odqkjg5jfrtloc4bse5ad30vicd7586u.apps.googleusercontent.com"
+ENV PUBLIC_BASE_URL="http://localhost:3000"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -22,8 +24,8 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Install the runtime and native modules used by the VM, server,
-# and module-integration test programs.
+# Install the runtime and native modules used by the VM, Firebase REST
+# package, server, and native-module integration tests.
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
@@ -52,8 +54,14 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && install_package gs_compute 1.0.4 gs_compute-v1.0.4 \
     && install_package construct 1.0.1 construct-build-4 greenServeFE-build \
     && install_package filesystem 1.0.1 filesystem-build-4-1 greenServeFE-build \
+    && install_package gs_json 1.0.0 gs_json-v1.0.0 \
+    && install_package system 1.0.0 system-v1.0.0 \
     && greenServeFE --version \
-    && for module in server gs_compute construct filesystem; do test -s "/usr/local/lib/modules/$module.so"; done
+    && for module in server gs_compute construct filesystem gs_json system; do test -s "/usr/local/lib/modules/$module.so"; done
+
+# The Firebase client is a source-only GSVE package with native dependencies
+# installed above. It is deliberately not installed as a global user session.
+COPY firebase/ /usr/local/lib/modules/firebase/
 
 COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
 ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
@@ -65,10 +73,24 @@ RUN set -euo pipefail \
     && chmod +x /app/start.sh \
     && greenServeFE vm-test.gsve \
     && greenServeFE server-module-test.gsve \
-    && greenServeFE app-test.gsve | tee /tmp/identity-test.log \
-    && grep -q "GREEN_SERVE_FE_IDENTITY_APP_TEST_PASS" /tmp/identity-test.log \
+    && greenServeFE app-test.gsve | tee /tmp/firebase-test.log \
+    && grep -q "GREEN_SERVE_FE_YOUTHRIVE_FIREBASE_TEST_PASS" /tmp/firebase-test.log \
     && greenServeFE module-integration-test.gsve | tee /tmp/module-test.log \
     && grep -q "GREEN_SERVE_FE_NATIVE_MODULE_INTEGRATION_TEST_PASS" /tmp/module-test.log
 
+# Exercise the actual HTTP routes during the image build, without making
+# a live Google/Firebase authentication request.
+RUN set -euo pipefail; \
+    greenServeFE server.gsve > /tmp/youthrive-server.log 2>&1 & \
+    server_pid=$!; \
+    trap 'kill "$server_pid" 2>/dev/null || true' EXIT; \
+    ready=0; \
+    for attempt in $(seq 1 30); do \
+      if curl -fsS http://127.0.0.1:3000/ >/dev/null; then ready=1; break; fi; \
+      sleep 1; \
+    done; \
+    test "$ready" = "1"; \
+    greenServeFE server-request-test.gsve | tee /tmp/youthrive-http-test.log; \
+    grep -q "GREEN_SERVE_FE_YOUTHRIVE_HTTP_TEST_PASS" /tmp/youthrive-http-test.log
 EXPOSE 3000
 CMD ["/app/start.sh"]
