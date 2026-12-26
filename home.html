@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your Youthrive member home.">
+  <title>Home · Youthrive</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/home" aria-label="Youthrive home">
+      <span class="brand-mark">Y</span>
+      <span>Youthrive</span>
+    </a>
+    <form class="logout-form" method="post" action="/logout">
+      <button class="button-secondary" type="submit">Sign out</button>
+    </form>
+  </header>
+
+  <main class="home-layout">
+    <section class="welcome-panel">
+      <p class="eyebrow">YOUTHRIVE MEMBER SPACE</p>
+      <h1>Welcome, {{display_name}}.</h1>
+      <p class="description">You are signed in. Your account is connected through Google and Firebase Authentication.</p>
+      <div class="account-card">
+        <p class="account-label">SIGNED-IN ACCOUNT</p>
+        <p class="account-email">{{email}}</p>
+        <p class="account-status">Authenticated session active</p>
+      </div>
+    </section>
+    <footer class="page-footer">Youthrive · Member home</footer>
+  </main>
+</body>
+</html>
