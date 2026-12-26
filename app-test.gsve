@@ -13,6 +13,8 @@ define initialized = firebase.initialize({
 
 define info = firebase.module_info();
 define google_auth_feature = info.features[0];
+define missing_google_credentials = firebase.auth_google_exchange(null, null);
+define missing_refresh_token = firebase.auth_refresh_exchange(null);
 
 define passed =
     initialized.ok == true &&
@@ -21,7 +23,9 @@ define passed =
     info.name == "firebase" &&
     info.version == "1.0.0" &&
     info.status == "ready" &&
-    google_auth_feature == "Google Identity Services ID-token exchange (stateless)";
+    google_auth_feature == "Google Identity Services ID-token exchange (stateless)" &&
+    missing_google_credentials.ok == false &&
+    missing_refresh_token.ok == false;
 
 if (passed) {
     print("GREEN_SERVE_FE_YOUTHRIVE_FIREBASE_TEST_PASS");
@@ -31,4 +35,6 @@ if (passed) {
 
 print("Firebase initialized: " + str(firebase.is_initialized()));
 print("Firebase project: " + initialized.projectId);
-print("Google identity exchange available: " + str(google_auth_feature));
+print("Google identity exchange available: " + google_auth_feature);
+print("Invalid Google input rejected: " + str(!missing_google_credentials.ok));
+print("Invalid refresh input rejected: " + str(!missing_refresh_token.ok));
