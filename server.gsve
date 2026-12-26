@@ -16,8 +16,7 @@ if (GOOGLE_CLIENT_ID == null || GOOGLE_CLIENT_ID == "") {
 }
 
 # This application is deployed at a fixed public HTTPS origin.
-# Do not derive the Google Identity Services callback from localhost or
-# from an optional deployment environment variable.
+# Keep the Google Identity Services callback fixed to this public HTTPS origin.
 define PUBLIC_BASE_URL = "https://greenservefe-test.ethiodeploy.app";
 
 define SESSION_DIR = "/tmp/youthrive-sessions";
