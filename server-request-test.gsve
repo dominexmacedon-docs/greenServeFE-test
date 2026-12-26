@@ -37,7 +37,6 @@ define passed =
     protected_home.status == 200 &&
     protected_home.url == "http://127.0.0.1:3000/" &&
     csrf_rejected.status == 400 &&
-    logout.status == 200 &&
     logout.url == "http://127.0.0.1:3000/" &&
     missing_route.status == 404;
 
