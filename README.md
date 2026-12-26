@@ -1,79 +1,99 @@
-# Prove that you are Hein Htut Aung
+# Youthrive sign-in application
 
-A small server-rendered code-checking demonstration built with the **greenServeFE language and bytecode VM**, developed by **Dominex Macedon**.
+A Google sign-in application built with the **greenServeFE language and bytecode VM**, developed by **Dominex Macedon**. Authentication is performed by Firebase Authentication; the application backend, routes, session handling, and protected-page checks are written in GSVE.
 
-The page contains one ordinary HTML form. All code validation runs in `server.gsve`; the browser does not validate the code, calculate a result, or make JavaScript/fetch requests.
+The old hard-coded identity-code approval demo has been removed.
 
-## Test code
+## Sign-in flow
 
-The current test credential is:
+1. GET `/` displays the Google sign-in page.
+2. Google Identity Services renders the Google button and posts its credential to POST `/auth/google`.
+3. GSVE checks Google's double-submit `g_csrf_token` cookie/form pair.
+4. The backend sends the Google ID token to Firebase Identity Toolkit's `accounts:signInWithIdp` endpoint. Firebase validates the provider credential and returns Firebase ID/refresh tokens.
+5. GSVE creates a random 256-bit session identifier. Firebase tokens are saved in a server-only session file; the browser receives only an HttpOnly, Secure, SameSite=Lax session cookie.
+6. GET `/home` checks the session and refreshes its Firebase token pair before rendering the protected home page.
+7. POST `/logout` deletes the server-side session and clears the cookie.
 
-```text
-HEIN-TEST-2026
-```
+Each browser has its own session file. The app does not use the Firebase package's process-global local-session storage for web users.
 
-This is intentionally a public, hard-coded test value so the demo can be exercised. It is not a secure production secret and must not be treated as proof of a person's real-world identity. For production use, move the credential to protected server configuration and use a proper identity/authentication system.
+## Firebase and Google configuration
 
-## Behavior
+This application is already configured for the Firebase project `youthrive-organization` and the supplied Google OAuth 2.0 Web client ID.
 
-- GET `/` renders `index.html` through the native server template renderer.
-- The form submits `code` to POST `/verify`.
-- `server.gsve` compares the submitted string with the test code.
-- A match returns an HTTP redirect to `/success`.
-- GET `/success` renders a separate, clean `success.html` page with the exact message **“Congratulations! You are Hein Htut Aung.”** No verification form or input placeholder appears on that route.
-- A mismatch, empty value, or missing value returns an error response on the original verification page.
-- POST `/api/verify` exposes the same backend check as plain text for automated HTTP testing.
+In Firebase Console:
 
-## Architecture
+1. Open **Authentication → Sign-in method** and enable **Google**.
+2. Confirm the Google provider is associated with the supplied Web client ID.
+3. Under **Authentication → Settings → Authorized domains**, add `localhost` for local testing and the domain that will host the application.
+4. In Google Cloud Console, add the local and deployed application origins to the OAuth Web client’s authorized JavaScript origins.
 
-| File | Responsibility |
-|---|---|
-| `server.gsve` | Routes, form parsing, code validation, response rendering, HTTP server |
-| `index.html` | Verification-page HTML template only; no validation logic or JavaScript |
-| `success.html` | Separate congratulations-page template, with no verification form or input |
-| `style.css` | Presentation only |
-| `app-test.gsve` | Unit tests for accepted and rejected values |
-| `server-request-test.gsve` | Real loopback HTTP tests against the running server |
-| `vm-test.gsve` | Core language and bytecode VM smoke test |
-| `server-module-test.gsve` | Native server module loading and route registration |
-| `module-integration-test.gsve` | Native filesystem, construct, compute, and server module integration |
-| `Dockerfile` | Runtime installation and build-time test execution |
-| `start.sh` | Starts the GSVE server program |
+The OAuth client ID and Firebase web API key are public web-application configuration values. No Firebase Admin private key or service-account credential is included.
 
-## Request flow
+Set `PUBLIC_BASE_URL` to the absolute public application origin, without a trailing slash. This is used as Google's credential POST URL and Firebase's request URI. For local use, the default is `http://localhost:3000`.
 
-1. The browser requests `GET /`.
-2. The server renders the HTML template.
-3. The user submits the form to `POST /verify`.
-4. The server module parses the form into `req.form`.
-5. GSVE validates the submitted code on the server.
-6. On success, GSVE redirects the browser to `/success`; that GET route renders `success.html` without any verification input.
-7. On failure, GSVE renders the verification page with an error message.
-
-The server disables general static-file serving, limits request bodies, and sends security headers including a Content Security Policy that disallows scripts.
+You can override the configured Google client ID at runtime with `GOOGLE_CLIENT_ID`.
 
 ## Run with Docker
 
+Build:
+
 ```bash
-docker build -t greenservefe-identity-test .
-docker run --rm -p 3000:3000 greenservefe-identity-test
+docker build -t youthrive .
 ```
 
-Open http://localhost:3000 and enter the test code shown above.
+Run locally:
 
-## Run the HTTP test
+```bash
+docker run --rm -p 3000:3000 \
+  -e PUBLIC_BASE_URL=http://localhost:3000 \
+  youthrive
+```
 
-With the server running on port 3000:
+For deployment, set `PUBLIC_BASE_URL` to the HTTPS origin assigned to the application:
+
+```bash
+docker run --rm -p 3000:3000 \
+  -e PUBLIC_BASE_URL=https://your-domain.example \
+  youthrive
+```
+
+Open the matching origin in a browser and choose **Continue with Google**.
+
+The session files are stored under `/tmp/youthrive-sessions` with directory mode 0700 and file mode 0600. They are intentionally ephemeral; restarting the container signs users out.
+
+## Project structure
+
+| File | Responsibility |
+|---|---|
+| `server.gsve` | Firebase initialization, Google credential exchange, CSRF validation, per-browser sessions, token refresh, routing, authorization, logout, and HTTP server |
+| `firebase/firebase.gsve` | Firebase REST package, including stateless Google sign-in and refresh-token exchange methods |
+| `firebase/package.json` | Firebase package entry point and native module dependencies |
+| `index.html` | Google sign-in page template; no application authentication logic |
+| `home.html` | Protected member home template |
+| `style.css` | Presentation only |
+| `app-test.gsve` | Firebase package and project configuration tests |
+| `server-request-test.gsve` | Real HTTP tests for login rendering, protected-route redirect, CSRF rejection, logout, and 404 |
+| `vm-test.gsve` | Core language and bytecode VM smoke test |
+| `server-module-test.gsve` | Native server module loading and route registration |
+| `module-integration-test.gsve` | Native filesystem, construct, compute, and server integration |
+| `Dockerfile` | Runtime installation, module setup, and build-time test execution |
+| `start.sh` | Starts the GSVE server program |
+
+HTML files are templates only. GSVE owns the application logic. The Google Identity Services library is loaded from Google's official endpoint to display the provider button and submit the returned credential; there is no custom browser-side authentication implementation.
+
+## Tests
+
+The Docker build runs the VM test, server module test, Firebase configuration test, native module integration test, and real loopback HTTP tests. The HTTP test intentionally checks rejection of a missing/invalid Google CSRF pair; it does not pretend to validate a real Google account without an actual browser-issued credential.
+
+To run the HTTP test manually while the app is listening on port 3000:
 
 ```bash
 greenServeFE server-request-test.gsve
 ```
 
-The request test checks the rendered page, the successful POST redirect and dedicated success route, incorrect form submissions, correct and incorrect API submissions, empty/missing values, and not-found behavior.
+## Runtime modules
 
-## Runtime and native modules
-
-The Docker build pins greenServeFE 1.1.0 and server 1.0.8. It retains gs_compute, construct, and filesystem for the existing native-module integration tests. The identity-check application itself only imports the server module.
+The Docker image installs greenServeFE 1.1.0, server 1.0.8, gs_compute 1.0.4, construct 1.0.1, filesystem 1.0.1, gs_json 1.0.0, and system 1.0.0. The Firebase GSVE package is copied into the runtime module directory as source; it does not require a native C build.
 
 No core language or native module ABI changes are made by this application.
 
