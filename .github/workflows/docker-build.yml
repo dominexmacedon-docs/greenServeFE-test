@@ -48,7 +48,7 @@ jobs:
 
           logout_status="$(curl --silent --show-error --output /dev/null --dump-header /tmp/youthrive-logout.headers --write-out '%{http_code}' --request POST --data '' http://127.0.0.1:3000/logout)"
           test "$logout_status" = "303"
-          grep -qi '^Set-Cookie: youthrive_session=; Path=/; SameSite=Lax; Max-Age=0' /tmp/youthrive-logout.headers
+          grep -qi '^Set-Cookie: youthrive_session=; Path=/; SameSite=Lax; HttpOnly; Secure; Max-Age=0' /tmp/youthrive-logout.headers
 
           docker exec youthrive-test greenServeFE server-request-test.gsve \
             | tee /tmp/youthrive-http-test.log
