@@ -177,6 +177,16 @@ func render_login(res, message, status_code) {
     });
 }
 
+func landing(req, res) {
+    define session = load_session(req);
+    if (session != null) {
+        res.redirect("/home");
+        return;
+    } else {
+    }
+    render_login(res, "", 200);
+}
+
 func home(req, res) {
     define session = load_session(req);
     if (session == null) {
@@ -261,7 +271,7 @@ func not_found(req, res) {
     res.send("Not found");
 }
 
-server.get("/", home);
+server.get("/", landing);
 server.post("/auth/google", google_auth);
 server.get("/home", home);
 server.post("/logout", logout);
