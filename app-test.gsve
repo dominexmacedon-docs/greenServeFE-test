@@ -1,30 +1,34 @@
-# Unit tests for the test-only code validation rule.
-# The live HTTP behavior is exercised in server-request-test.gsve.
+# Firebase package and project-configuration tests.
+import firebase;
 
-define test_code = "HEIN-TEST-2026";
+define initialized = firebase.initialize({
+    "apiKey": "AIzaSyBCwmQ07qcLH3Bkh-allC_aHvs1JC0qQhs",
+    "authDomain": "youthrive-organization.firebaseapp.com",
+    "projectId": "youthrive-organization",
+    "storageBucket": "youthrive-organization.firebasestorage.app",
+    "messagingSenderId": "509912762449",
+    "appId": "1:509912762449:web:301a09fa360849017cd070",
+    "measurementId": "G-E8Y7VYX682"
+});
 
-func accepts_code(candidate) {
-    return type(candidate) == "string" && candidate == test_code;
-}
-
-define correct_code = accepts_code("HEIN-TEST-2026");
-define wrong_code = accepts_code("not-the-code");
-define empty_code = accepts_code("");
-define numeric_code = accepts_code(123456);
+define info = firebase.module_info();
+define google_auth_feature = info.features[0];
 
 define passed =
-    correct_code == true &&
-    wrong_code == false &&
-    empty_code == false &&
-    numeric_code == false;
+    initialized.ok == true &&
+    initialized.projectId == "youthrive-organization" &&
+    firebase.is_initialized() == true &&
+    info.name == "firebase" &&
+    info.version == "1.0.0" &&
+    info.status == "ready" &&
+    google_auth_feature == "Google Identity Services ID-token exchange (stateless)";
 
 if (passed) {
-    print("GREEN_SERVE_FE_IDENTITY_APP_TEST_PASS");
+    print("GREEN_SERVE_FE_YOUTHRIVE_FIREBASE_TEST_PASS");
 } else {
-    print("GREEN_SERVE_FE_IDENTITY_APP_TEST_FAIL");
+    print("GREEN_SERVE_FE_YOUTHRIVE_FIREBASE_TEST_FAIL");
 }
 
-print("Correct test code accepted: " + str(correct_code));
-print("Incorrect code rejected: " + str(wrong_code));
-print("Empty code rejected: " + str(empty_code));
-print("Non-string code rejected: " + str(numeric_code));
+print("Firebase initialized: " + str(firebase.is_initialized()));
+print("Firebase project: " + initialized.projectId);
+print("Google identity exchange available: " + str(google_auth_feature));
