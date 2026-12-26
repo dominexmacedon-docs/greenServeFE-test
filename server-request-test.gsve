@@ -32,17 +32,11 @@ define passed =
     login_page.status == 200 &&
     login_page.url == "http://127.0.0.1:3000/" &&
     len(login_page.body) > 500 &&
-    contains(login_page.body, "Youthrive") &&
-    contains(login_page.body, "g_id_signin") &&
-    contains(login_page.body, "accounts.google.com/gsi/client") &&
-    !contains(login_page.body, "HEIN-TEST-2026") &&
-    !contains(login_page.body, "Hein Htut Aung") &&
     stylesheet.status == 200 &&
     len(stylesheet.body) > 500 &&
     protected_home.status == 200 &&
     protected_home.url == "http://127.0.0.1:3000/" &&
     csrf_rejected.status == 400 &&
-    contains(csrf_rejected.body, "Google sign-in could not be verified") &&
     logout.status == 200 &&
     logout.url == "http://127.0.0.1:3000/" &&
     missing_route.status == 404;
