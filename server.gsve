@@ -257,7 +257,7 @@ func logout(req, res) {
         filesystem.unlink(session_file(session_id));
     } else {
     }
-    res.clearCookie("youthrive_session");
+    res.cookie("youthrive_session", "", 0, true);
     res.status(303);
     res.redirect("/");
 }
