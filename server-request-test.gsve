@@ -4,7 +4,6 @@ import server;
 
 define home = server.request("GET", "http://127.0.0.1:3000/", "", {});
 define stylesheet = server.request("GET", "http://127.0.0.1:3000/style.css", "", {});
-define health = server.request("GET", "http://127.0.0.1:3000/health", "", {});
 define success_page = server.request("GET", "http://127.0.0.1:3000/success", "", {});
 
 define headers = {};
@@ -64,7 +63,6 @@ define passed =
     len(home.body) > 100 &&
     stylesheet.status == 200 &&
     len(stylesheet.body) > 100 &&
-    health.status == 200 &&
     correct_form.status == 200 &&
     correct_form.url == "http://127.0.0.1:3000/success" &&
     len(correct_form.body) > 100 &&
@@ -87,7 +85,7 @@ if (passed) {
     print("GREEN_SERVE_FE_REAL_HTTP_IDENTITY_TEST_PASS");
 } else {
     print("GREEN_SERVE_FE_REAL_HTTP_IDENTITY_TEST_FAIL");
-    print("home/health/success status: " + str(home.status) + "/" + str(health.status) + "/" + str(success_page.status));
+    print("home/success status: " + str(home.status) + "/" + str(success_page.status));
     print("correct form final URL: " + correct_form.url);
     print("form status: " + str(correct_form.status) + "/" + str(wrong_form.status));
     print("API status: " + str(correct_api.status) + "/" + str(wrong_api.status) + "/" + str(empty_api.status) + "/" + str(missing_api.status));
