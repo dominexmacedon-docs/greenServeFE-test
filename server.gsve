@@ -48,15 +48,6 @@ func stylesheet(req, res) {
     res.sendFile("style.css");
 }
 
-func health(req, res) {
-    res.json({
-        ok: true,
-        application: "Prove that you are Hein Htut Aung",
-        validation: "server-side",
-        mode: "testing"
-    });
-}
-
 func not_found(req, res) {
     res.status(404);
     res.send("Not found");
@@ -67,7 +58,6 @@ server.post("/verify", verify);
 server.get("/success", success);
 server.post("/api/verify", api_verify);
 server.get("/style.css", stylesheet);
-server.get("/health", health);
 server.any("/*", not_found);
 
 print("greenServeFE test-code application listening on port 3000");
