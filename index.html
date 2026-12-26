@@ -3,44 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A server-side code verification test built with greenServeFE.">
-  <title>Prove that you are Hein Htut Aung</title>
+  <meta name="description" content="Sign in to Youthrive with your Google account.">
+  <title>Sign in · Youthrive</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="/">greenServeFE test</a>
+    <a class="brand" href="/" aria-label="Youthrive home">
+      <span class="brand-mark">Y</span>
+      <span>Youthrive</span>
+    </a>
+    <span class="header-note">Member access</span>
   </header>
 
-  <main>
+  <main class="auth-layout">
     <section class="intro">
-      <p class="eyebrow">GREENSERVEFE · SERVER-SIDE VALIDATION</p>
-      <h1>Prove that you are Hein Htut Aung</h1>
-      <p class="description">Enter the test code to continue. The submitted value is checked by the greenServeFE backend.</p>
+      <p class="eyebrow">WELCOME TO YOUTHRIVE</p>
+      <h1>Make room for what comes next.</h1>
+      <p class="description">Sign in with your Google account to continue to your Youthrive space.</p>
     </section>
 
-    <section class="panel">
-      <h2>Enter your code</h2>
-      <form method="post" action="/verify">
-        <label for="code">Verification code</label>
-        <input
-          id="code"
-          name="code"
-          type="password"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          aria-describedby="code-help"
-        >
-        <p id="code-help" class="hint">The code is submitted securely to this server using a normal POST form.</p>
-        <button type="submit">Verify code</button>
-      </form>
-      <p class="feedback {{feedback_class}}" role="status" aria-live="polite">{{feedback}}</p>
+    <section class="auth-card" aria-labelledby="signin-title">
+      <div class="card-heading">
+        <p class="eyebrow">YOUR ACCOUNT</p>
+        <h2 id="signin-title">Sign in</h2>
+        <p class="card-description">Use the Google account connected to your Youthrive access.</p>
+      </div>
+
+      <p class="feedback" role="alert" aria-live="polite">{{error_message}}</p>
+
+      <div id="g_id_onload"
+           data-client_id="{{google_client_id}}"
+           data-login_uri="{{login_uri}}"
+           data-auto_prompt="false"
+           data-ux_mode="redirect">
+      </div>
+      <div class="google-button-wrap">
+        <div class="g_id_signin"
+             data-type="standard"
+             data-shape="rectangular"
+             data-theme="outline"
+             data-text="continue_with"
+             data-size="large"
+             data-logo_alignment="left"
+             data-width="320">
+        </div>
+      </div>
+      <p class="privacy-note">Your Google credential is verified by Firebase Authentication. Your Firebase session tokens are stored on the server, not in browser storage.</p>
     </section>
 
-    <p class="notice">Testing demonstration only. A matching code demonstrates access to this test endpoint; it does not independently establish a person's real-world identity.</p>
-    <footer>HTML template: index.html · Backend: server.gsve · Runtime: greenServeFE</footer>
+    <footer class="page-footer">Youthrive · Secure member sign-in</footer>
   </main>
 </body>
 </html>
