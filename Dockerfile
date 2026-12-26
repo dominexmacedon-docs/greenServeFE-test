@@ -16,7 +16,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV GREENSERVE_MODULE_PATH=/usr/local/lib/modules
 ENV PORT=3000
 ENV GOOGLE_CLIENT_ID="509912762449-odqkjg5jfrtloc4bse5ad30vicd7586u.apps.googleusercontent.com"
-ENV PUBLIC_BASE_URL="http://localhost:3000"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
