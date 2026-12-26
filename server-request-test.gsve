@@ -51,4 +51,13 @@ if (passed) {
     print("CSRF rejection status: " + str(csrf_rejected.status));
     print("Logout final URL: " + logout.url);
     print("Not-found status: " + str(missing_route.status));
+    print("Login body length: " + str(len(login_page.body)));
+    print("Stylesheet body length: " + str(len(stylesheet.body)));
+    print("Protected status: " + str(protected_home.status));
+    print("CSRF status: " + str(csrf_rejected.status));
+    print("Logout status: " + str(logout.status));
+    print("Not-found status check: " + str(missing_route.status == 404));
+    print("Login URL check: " + str(login_page.url == "http://127.0.0.1:3000/"));
+    print("Protected URL check: " + str(protected_home.url == "http://127.0.0.1:3000/"));
+    print("Logout URL check: " + str(logout.url == "http://127.0.0.1:3000/"));
 }
