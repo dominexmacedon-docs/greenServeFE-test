@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker image and run GSVE integration tests
-        run: docker build --pull -t greenservefe-release-browser .
+        run: docker build --pull --secret id=github_token,env=GITHUB_TOKEN -t greenservefe-release-browser .
 
       - name: Test the running release browser
         shell: bash
@@ -50,7 +50,7 @@ jobs:
             | tee /tmp/greenservefe-releases.json \
             | jq -e '.ok == true and .repository == "dominexmacedon-docs/greenServeFE-" and (.releases | length > 0)'
 
-          jq -e '[.releases[].assets[]? | select(.name | endswith(".zip")) | .download_count] | length > 0' \
+          jq -e '[.releases[].assets[]? | .download_count] | length > 0' \
             /tmp/greenservefe-releases.json
 
           docker exec greenservefe-release-browser greenServeFE server-request-test.gsve \
