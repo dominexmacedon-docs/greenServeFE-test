@@ -445,7 +445,7 @@ func health(req, res) {
 
 func not_found(req, res) {
     res.status(404);
-    res.html("<!doctype html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><title>Not found | greenServeFE</title><link rel=\\"stylesheet\\" href=\\"/style.css\\"></head><body><main class=\\"page\\"><h1>Page not found</h1><p>The requested route does not exist.</p><a href=\\"/\\">Return to releases</a></main></body></html>");
+    res.html("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Not found | greenServeFE</title><link rel=\"stylesheet\" href=\"/style.css\"></head><body><main class=\"page\"><h1>Page not found</h1><p>The requested route does not exist.</p><a href=\"/\">Return to releases</a></main></body></html>");
 }
 
 func stylesheet(req, res) {
