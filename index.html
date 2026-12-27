@@ -13,7 +13,7 @@
       <span class="brand-mark">g</span>
       <span>greenServeFE</span>
     </a>
-    <a class="github-link" href="https://github.com/dominexmacedon-docs/greenServeFE-build/releases" target="_blank" rel="noopener noreferrer">GitHub releases</a>
+    <a class="github-link" href="https://github.com/dominexmacedon-docs/greenServeFE-/releases" target="_blank" rel="noopener noreferrer">GitHub releases</a>
   </header>
 
   <main class="page">
@@ -24,7 +24,7 @@
       <div class="source-line">
         <span class="live-dot"></span>
         <span>Live data from</span>
-        <a href="https://github.com/dominexmacedon-docs/greenServeFE-build" target="_blank" rel="noopener noreferrer">dominexmacedon-docs/greenServeFE-build</a>
+        <a href="https://github.com/dominexmacedon-docs/greenServeFE-" target="_blank" rel="noopener noreferrer">dominexmacedon-docs/greenServeFE-</a>
       </div>
     </section>
 
@@ -54,6 +54,7 @@
         <option value="native">Native modules</option>
         <option value="gsve">GSVE packages</option>
         <option value="runtime">Runtime builds</option>
+        <option value="other">Other ZIP packages</option>
       </select>
       <button id="refresh" type="button">Refresh releases</button>
     </section>
@@ -84,16 +85,16 @@
 
     function packageKind(assetName) {
       const name = assetName.toLowerCase();
-      if (name.includes("greenservefe-linux-")) return "runtime";
+      if (name.startsWith("greenservefe-linux-")) return "runtime";
       if (name.includes("-gsve-linux-")) return "gsve";
-      if (name.endsWith("-linux-x86_64.zip")) return "native";
+      if (name.includes("-linux-")) return "native";
       return "other";
     }
 
+    // Show every uploaded ZIP package from the central release repository.
     function isPackageAsset(asset) {
       return asset && typeof asset.name === "string" &&
-        (asset.name.endsWith("-linux-x86_64.zip") ||
-         asset.name.endsWith("-gsve-linux-x86_64.zip"));
+        asset.name.toLowerCase().endsWith(".zip");
     }
 
     function element(tag, className, text) {
