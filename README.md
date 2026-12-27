@@ -12,9 +12,9 @@ The repository currently contains the published runtime and module release asset
 ## Features
 
 - Lists published greenServeFE runtime, native-module, and GSVE package releases.
-- Displays release names, tags, publication dates, release notes, and downloadable ZIP assets.
+- Displays every published release with its name, tag, publication date, release notes, and uploaded downloadable assets.
 - Shows the real `download_count` returned by GitHub for each release asset.
-- Calculates per-release and aggregate download totals from downloadable Linux ZIP assets only. Checksum and source files are not counted in the package totals.
+- Shows the GitHub download count for every uploaded asset and calculates per-release and aggregate totals across all assets.
 - Search releases and filter native modules, GSVE packages, or runtime builds.
 - Refreshes release information from the GitHub API on demand.
 
@@ -81,7 +81,7 @@ Open http://localhost:3000.
 - `GET /api/health` — application health and whether a token is configured (never returns the token).
 - `GET /api/releases` — fetches and returns the published release list from the GitHub Releases API.
 
-The releases endpoint requests up to 100 published releases in one API call. The browser displays uploaded ZIP assets from those releases and reads each asset's `download_count` field.
+The releases endpoint requests up to 100 published releases in one API call. The browser displays all uploaded assets attached to those releases and reads each asset's `download_count` field.
 
 ## Tests
 
@@ -96,7 +96,7 @@ GitHub Actions then starts the built image with its read-only workflow token and
 
 ## Runtime installation
 
-The Dockerfile uses the existing MacoraOne installer and installs the runtime and required native modules directly from the `greenServeFE-` release catalogue with `one install`. MacoraOne is the installer; `greenServeFE-` is the central source of the published ZIP releases.
+The Dockerfile uses the existing MacoraOne installer and installs the runtime and required native modules directly from the `greenServeFE-` release catalogue with `one install`. MacoraOne is the installer; `greenServeFE-` is the central source of the published runtime and module release assets.
 
 Installed modules:
 
