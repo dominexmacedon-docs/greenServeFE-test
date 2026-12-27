@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      GITHUB_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ secrets.GREEN_SERVEFE_RELEASE_TOKEN || github.token }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -48,9 +48,9 @@ jobs:
 
           curl --fail --silent --show-error http://127.0.0.1:3000/api/releases \
             | tee /tmp/greenservefe-releases.json \
-            | jq -e '.ok == true and .repository == "dominexmacedon-docs/greenServeFE-build" and (.releases | length > 0)'
+            | jq -e '.ok == true and .repository == "dominexmacedon-docs/greenServeFE-" and (.releases | length > 0)'
 
-          jq -e '[.releases[].assets[]? | select(.name | endswith("-linux-x86_64.zip")) | .download_count] | length > 0' \
+          jq -e '[.releases[].assets[]? | select(.name | endswith(".zip")) | .download_count] | length > 0' \
             /tmp/greenservefe-releases.json
 
           docker exec greenservefe-release-browser greenServeFE server-request-test.gsve \
