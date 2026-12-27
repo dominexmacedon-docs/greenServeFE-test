@@ -34,8 +34,8 @@ Download counts are asset-level GitHub counts, not repository traffic or estimat
 | `server-request-test.gsve` | Loopback HTTP tests for the application and release API route |
 | `vm-test.gsve` | Core language and bytecode VM smoke test |
 | `server-module-test.gsve` | Native server module loading and route registration |
-| `Dockerfile` | Runtime and native module installation plus build-time tests |
-| `.github/workflows/docker-build.yml` | Docker build and deployed-container integration tests |
+| `Dockerfile` | Production runtime and native-module installation; configures the container entry point for EthioDeploy |
+| `.github/workflows/docker-build.yml` | Builds the production image on GitHub Actions, starts a temporary test container, and runs integration tests outside the Docker build |
 | `start.sh` | Starts the GSVE server program |
 
 The backend imports the native `server`, `gs_json`, `system`, `construct`, `gs_string`, and `gs_math` modules. All outbound GitHub API requests, JSON parsing, search, package filtering, pagination, statistics, HTML escaping, and page generation run in `server.gsve`. The VM reads `index.html` and inserts GSVE-generated, HTML-escaped catalogue markup through the native `server.render()` helper. The browser has no application JavaScript and does not manage release data. Search and package filters use a standard GET form, so the browser only submits user input to the GSVE route. The GitHub credential is never sent to the browser.
@@ -89,18 +89,18 @@ Supported `kind` values are `all`, `runtime`, `native`, `gsve`, and `other`. The
 
 ## Tests
 
-The Docker build runs:
+GitHub Actions builds the production image without GitHub credentials or test execution inside the Dockerfile. It then starts a temporary container with the workflow token supplied at runtime and runs:
 
 1. The greenServeFE VM smoke test.
 2. Native server module initialization and route registration.
 3. A direct request to GitHub's public Releases API, including JSON and asset download-count parsing.
-4. A real loopback HTTP test for GSVE-generated HTML, static assets, health, release search, pagination, aggregate metadata, and 404 behavior.
+4. A real HTTP test against the running container for GSVE-generated HTML, static assets, health, release search, pagination, aggregate metadata, and 404 behavior.
 
-GitHub Actions then starts the built image with its read-only workflow token and repeats the deployed HTTP checks.
+The same Dockerfile and startup command are used by EthioDeploy for production. The localhost HTTP checks exist only in GitHub Actions; they are not part of `docker build`.
 
 ## Runtime installation
 
-The Dockerfile uses the existing MacoraOne installer and installs the runtime and required native modules directly from the `greenServeFE-` release catalogue with `one install`. MacoraOne is the installer; `greenServeFE-` is the central source of the published runtime and module release assets.
+The Dockerfile is a production image definition for EthioDeploy. It uses the existing MacoraOne installer and installs the runtime and required native modules directly from the `greenServeFE-` release catalogue with `one install`. It does not start a localhost server or execute integration tests during image construction. MacoraOne is the installer; `greenServeFE-` is the central source of the published runtime and module release assets.
 
 Installed modules:
 
