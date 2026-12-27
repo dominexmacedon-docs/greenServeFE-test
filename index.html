@@ -34,7 +34,7 @@
         <strong id="release-total">—</strong>
       </article>
       <article class="stat">
-        <span class="stat-label">Downloadable packages</span>
+        <span class="stat-label">Downloadable assets</span>
         <strong id="asset-total">—</strong>
       </article>
       <article class="stat">
@@ -92,9 +92,8 @@
     }
 
     // Show every uploaded ZIP package from the central release repository.
-    function isPackageAsset(asset) {
-      return asset && typeof asset.name === "string" &&
-        asset.name.toLowerCase().endsWith(".zip");
+    function isReleaseAsset(asset) {
+      return asset && typeof asset.name === "string";
     }
 
     function element(tag, className, text) {
@@ -131,8 +130,7 @@
     }
 
     function buildRelease(release) {
-      const assets = (release.assets || []).filter(isPackageAsset);
-      if (!assets.length) return null;
+      const assets = (release.assets || []).filter(isReleaseAsset);
 
       const card = element("article", "release-card");
       const header = element("div", "release-header");
@@ -158,7 +156,11 @@
       card.append(assetLabel);
 
       const assetList = element("div", "asset-list");
-      assets.forEach(asset => assetList.append(buildAsset(asset)));
+      if (assets.length) {
+        assets.forEach(asset => assetList.append(buildAsset(asset)));
+      } else {
+        assetList.append(element("span", "asset-meta", "No downloadable assets attached to this release."));
+      }
       card.append(assetList);
 
       const releaseLink = element("a", "release-link", "Release notes on GitHub");
@@ -175,8 +177,7 @@
       releaseRoot.replaceChildren();
 
       const filtered = releaseData.filter(release => {
-        const assets = (release.assets || []).filter(isPackageAsset);
-        if (!assets.length) return false;
+        const assets = (release.assets || []).filter(isReleaseAsset);
         if (kind !== "all" && !assets.some(asset => packageKind(asset.name) === kind)) return false;
         const searchable = [
           release.name, release.tag_name, release.body,
@@ -210,7 +211,7 @@
 
         releaseData = payload.releases;
         const packageAssets = releaseData.flatMap(release =>
-          (release.assets || []).filter(isPackageAsset));
+          (release.assets || []).filter(isReleaseAsset));
         const totalDownloads = packageAssets.reduce((sum, asset) =>
           sum + (Number(asset.download_count) || 0), 0);
 
