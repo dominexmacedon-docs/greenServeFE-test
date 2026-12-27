@@ -42,17 +42,19 @@ WORKDIR /app
 COPY . .
 
 # BuildKit secret is mounted only for this RUN and is never stored in an image layer.
-RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=false \
-    set -euo pipefail \
-    && chmod +x /app/start.sh \
+RUN --mount=type=secret,id=github_token,target=/run/secrets/github_token,required=false \
+    set -euo pipefail; \
+    if [ -f /run/secrets/github_token ]; then export GITHUB_TOKEN="$(cat /run/secrets/github_token)"; fi; \
+    chmod +x /app/start.sh \
     && greenServeFE vm-test.gsve \
     && greenServeFE server-module-test.gsve \
     && greenServeFE github-releases-test.gsve | tee /tmp/github-release-test.log \
     && grep -q "GREEN_SERVE_FE_GITHUB_RELEASE_API_TEST_PASS" /tmp/github-release-test.log
 
 # Verify real GSVE HTTP routes with the same temporary GitHub credential.
-RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=false \
+RUN --mount=type=secret,id=github_token,target=/run/secrets/github_token,required=false \
     set -euo pipefail; \
+    if [ -f /run/secrets/github_token ]; then export GITHUB_TOKEN="$(cat /run/secrets/github_token)"; fi; \
     greenServeFE server.gsve > /tmp/greenservefe-release-browser.log 2>&1 & \
     server_pid=$!; \
     trap 'kill "$server_pid" 2>/dev/null || true' EXIT; \
