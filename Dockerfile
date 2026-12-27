@@ -28,10 +28,7 @@ RUN apt-get update \
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
-    && one install greenServeFE \
-    && one install server \
-    && one install gs_json \
-    && one install system \
+    && one install greenServeFE server gs_json system \
     && greenServeFE --version \
     && for module in server gs_json system; do test -s "/usr/local/lib/modules/$module.so"; done
 
