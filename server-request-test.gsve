@@ -1,62 +1,37 @@
 # Run while server.gsve is listening on 127.0.0.1:3000.
-# Google token exchange is not attempted here; real sign-in requires a Google ID token.
 import server;
+import gs_json;
 
-define login_page = server.request("GET", "http://127.0.0.1:3000/", "", {});
-define stylesheet = server.request("GET", "http://127.0.0.1:3000/style.css", "", {});
-define protected_home = server.request("GET", "http://127.0.0.1:3000/home", "", {});
+define home = server.request("GET", "http://127.0.0.1:3000/", null, {});
+define css = server.request("GET", "http://127.0.0.1:3000/style.css", null, {});
+define health = server.request("GET", "http://127.0.0.1:3000/api/health", null, {});
+define api = server.request("GET", "http://127.0.0.1:3000/api/releases", null, {});
+define missing = server.request("GET", "http://127.0.0.1:3000/not-found", null, {});
 
-define form_headers = {"Content-Type": "application/x-www-form-urlencoded"};
-define csrf_rejected = server.request(
-    "POST",
-    "http://127.0.0.1:3000/auth/google",
-    "credential=invalid-google-token&g_csrf_token=missing",
-    form_headers
-);
-
-define logout = server.request(
-    "POST",
-    "http://127.0.0.1:3000/logout",
-    "",
-    form_headers
-);
-
-define missing_route = server.request(
-    "GET",
-    "http://127.0.0.1:3000/route-that-does-not-exist",
-    "",
-    {}
-);
-
+define payload = gs_json.parse(api.body);
 define passed =
-    login_page.status == 200 &&
-    login_page.url == "http://127.0.0.1:3000/" &&
-    len(login_page.body) > 500 &&
-    stylesheet.status == 200 &&
-    len(stylesheet.body) > 500 &&
-    protected_home.status == 200 &&
-    protected_home.url == "http://127.0.0.1:3000/" &&
-    csrf_rejected.status == 400 &&
-    logout.url == "http://127.0.0.1:3000/" &&
-    missing_route.status == 404;
+    home.status == 200 &&
+    contains(home.body, "greenServeFE Releases") &&
+    css.status == 200 &&
+    len(css.body) > 1000 &&
+    health.status == 200 &&
+    api.status == 200 &&
+    type(payload) == "object" &&
+    payload.ok == true &&
+    payload.repository == "dominexmacedon-docs/greenServeFE-build" &&
+    type(payload.releases) == "array" &&
+    len(payload.releases) > 0 &&
+    missing.status == 404;
 
 if (passed) {
-    print("GREEN_SERVE_FE_YOUTHRIVE_HTTP_TEST_PASS");
+    print("GREEN_SERVE_FE_GITHUB_RELEASE_HTTP_TEST_PASS");
 } else {
-    print("GREEN_SERVE_FE_YOUTHRIVE_HTTP_TEST_FAIL");
-    print("Login status/url: " + str(login_page.status) + " / " + login_page.url);
-    print("Stylesheet status: " + str(stylesheet.status));
-    print("Protected home final URL: " + protected_home.url);
-    print("CSRF rejection status: " + str(csrf_rejected.status));
-    print("Logout final URL: " + logout.url);
-    print("Not-found status: " + str(missing_route.status));
-    print("Login body length: " + str(len(login_page.body)));
-    print("Stylesheet body length: " + str(len(stylesheet.body)));
-    print("Protected status: " + str(protected_home.status));
-    print("CSRF status: " + str(csrf_rejected.status));
-    print("Logout status: " + str(logout.status));
-    print("Not-found status check: " + str(missing_route.status == 404));
-    print("Login URL check: " + str(login_page.url == "http://127.0.0.1:3000/"));
-    print("Protected URL check: " + str(protected_home.url == "http://127.0.0.1:3000/"));
-    print("Logout URL check: " + str(logout.url == "http://127.0.0.1:3000/"));
+    print("GREEN_SERVE_FE_GITHUB_RELEASE_HTTP_TEST_FAIL");
+    print("Home: " + str(home.status));
+    print("CSS: " + str(css.status));
+    print("Health: " + str(health.status));
+    print("GitHub API route: " + str(api.status));
+    print("GitHub API body length: " + str(len(api.body)));
+    print("Parsed response type: " + type(payload));
+    print("Not found: " + str(missing.status));
 }
