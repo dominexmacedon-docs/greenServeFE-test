@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build production Docker image
-        run: docker build --pull -t greenservefe-release-browser .
+        run: docker build --pull --secret id=github_token,env=GITHUB_TOKEN -t greenservefe-release-browser .
 
       - name: Test the running release browser
         shell: bash
