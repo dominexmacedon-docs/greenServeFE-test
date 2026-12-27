@@ -89,7 +89,7 @@ Supported `kind` values are `all`, `runtime`, `native`, `gsve`, and `other`. The
 
 ## Tests
 
-GitHub Actions builds the production image without GitHub credentials or test execution inside the Dockerfile. It then starts a temporary container with the workflow token supplied at runtime and runs:
+GitHub Actions supplies a temporary BuildKit secret only while `one install` downloads the public runtime and native-module catalogue. The secret is not copied into an image layer. The Dockerfile performs no application tests and does not start a localhost server. GitHub Actions then starts a temporary container with the workflow token supplied at runtime and runs:
 
 1. The greenServeFE VM smoke test.
 2. Native server module initialization and route registration.
@@ -100,7 +100,7 @@ The same Dockerfile and startup command are used by EthioDeploy for production. 
 
 ## Runtime installation
 
-The Dockerfile is a production image definition for EthioDeploy. It uses the existing MacoraOne installer and installs the runtime and required native modules directly from the `greenServeFE-` release catalogue with `one install`. It does not start a localhost server or execute integration tests during image construction. MacoraOne is the installer; `greenServeFE-` is the central source of the published runtime and module release assets.
+The Dockerfile is a production image definition for EthioDeploy. It uses the existing MacoraOne installer and installs the runtime and required native modules directly from the `greenServeFE-` release catalogue with `one install`. It optionally accepts a BuildKit secret named `github_token` for authenticated catalogue access; the secret is used only during installation and is not stored in the image. It does not start a localhost server or execute integration tests during image construction. MacoraOne is the installer; `greenServeFE-` is the central source of the published runtime and module release assets.
 
 Installed modules:
 
