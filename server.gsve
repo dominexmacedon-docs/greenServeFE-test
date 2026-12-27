@@ -4,7 +4,7 @@ import server;
 import gs_json;
 import system;
 
-define GITHUB_REPOSITORY = "dominexmacedon-docs/greenServeFE-build";
+define GITHUB_REPOSITORY = "dominexmacedon-docs/greenServeFE-";
 define GITHUB_RELEASES_URL = "https://api.github.com/repos/" + GITHUB_REPOSITORY + "/releases?per_page=100";
 define GITHUB_TOKEN = system.env_get("GITHUB_TOKEN");
 
@@ -99,6 +99,6 @@ server.serve(".", 3000, {
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "X-Frame-Options": "DENY",
-        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     }
 });
