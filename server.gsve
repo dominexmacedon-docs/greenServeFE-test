@@ -242,12 +242,7 @@ func render_catalogue(req, res) {
     define result = fetch_releases();
     if (!result.ok) {
         res.status(502);
-        res.html(construct.page({
-            title: "Release catalogue unavailable | greenServeFE",
-            body: "<main class=\"page\"><h1>Release catalogue unavailable</h1><p>" +
-                construct.escape(result.error) + "</p><p>" + construct.escape(str(result.details)) +
-                "</p><a href=\"/\">Try again</a></main>"
-        }));
+        res.html("<!doctype html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1\\"><title>Release catalogue unavailable | greenServeFE</title><link rel=\\"stylesheet\\" href=\\"/style.css\\"></head><body><main class=\\"page\\"><h1>Release catalogue unavailable</h1><p>" + construct.escape(result.error) + "</p><p>" + construct.escape(str(result.details)) + "</p><a href=\\"/\\">Try again</a></main></body></html>");
         return;
     } else {
     }
