@@ -443,6 +443,11 @@ func health(req, res) {
     });
 }
 
+func not_found(req, res) {
+    res.status(404);
+    res.html("<!doctype html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><title>Not found | greenServeFE</title><link rel=\\"stylesheet\\" href=\\"/style.css\\"></head><body><main class=\\"page\\"><h1>Page not found</h1><p>The requested route does not exist.</p><a href=\\"/\\">Return to releases</a></main></body></html>");
+}
+
 func stylesheet(req, res) {
     res.set("Cache-Control", "public, max-age=300");
     res.sendFile("style.css");
@@ -458,6 +463,7 @@ server.get("/api/health", health);
 server.get("/api/releases", api_releases);
 server.get("/style.css", stylesheet);
 server.get("/favicon-greenservefe.svg", favicon);
+server.get("/*", not_found);
 
 print("greenServeFE Release Browser listening on port 3000");
 print("GitHub release source: " + GITHUB_REPOSITORY);
