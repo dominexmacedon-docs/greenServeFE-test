@@ -27,7 +27,7 @@ Download counts are asset-level GitHub counts, not repository traffic or estimat
 | File | Responsibility |
 |---|---|
 | `server.gsve` | Owns GitHub API requests, authentication headers, JSON parsing, search, package classification, filtering, pagination, download aggregation, HTML escaping, page generation, and all HTTP routes |
-| `index.html` | Static presentation-only fallback/reference template; contains no application JavaScript |
+| `index.html` | Script-free HTML document template; GSVE inserts the generated page content with `server.render()` |
 | `style.css` | Responsive visual presentation only |
 | `style.css` | Responsive presentation |
 | `github-releases-test.gsve` | Direct GitHub Releases API and asset metadata test |
@@ -38,7 +38,7 @@ Download counts are asset-level GitHub counts, not repository traffic or estimat
 | `.github/workflows/docker-build.yml` | Docker build and deployed-container integration tests |
 | `start.sh` | Starts the GSVE server program |
 
-The backend imports the native `server`, `gs_json`, `system`, `construct`, `gs_string`, and `gs_math` modules. All outbound GitHub API requests, JSON parsing, search, package filtering, pagination, statistics, HTML escaping, and page generation run in `server.gsve`. The page is rendered by the VM and delivered as HTML; the browser has no application JavaScript and does not manage release data. Search and package filters use a standard GET form, so the browser only submits user input to the GSVE route. The GitHub credential is never sent to the browser.
+The backend imports the native `server`, `gs_json`, `system`, `construct`, `gs_string`, and `gs_math` modules. All outbound GitHub API requests, JSON parsing, search, package filtering, pagination, statistics, HTML escaping, and page generation run in `server.gsve`. The VM reads `index.html` and inserts GSVE-generated, HTML-escaped catalogue markup through the native `server.render()` helper. The browser has no application JavaScript and does not manage release data. Search and package filters use a standard GET form, so the browser only submits user input to the GSVE route. The GitHub credential is never sent to the browser.
 
 ## GitHub token configuration
 
