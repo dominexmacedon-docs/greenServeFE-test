@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   docker-build:
-    name: Build and verify release browser
+    name: Build production image and test release browser
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -20,8 +20,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Build Docker image and run GSVE integration tests
-        run: docker build --pull --secret id=github_token,env=GITHUB_TOKEN -t greenservefe-release-browser .
+      - name: Build production Docker image
+        run: docker build --pull -t greenservefe-release-browser .
 
       - name: Test the running release browser
         shell: bash
@@ -48,6 +48,21 @@ jobs:
             sleep 1
           done
           test "$ready" = "1"
+
+          # Run language, native-module, and GitHub API tests in the
+          # already-built container, not during docker build.
+          docker exec greenservefe-release-browser greenServeFE vm-test.gsve \
+            | tee /tmp/greenservefe-vm-test.log
+          grep -q "GREEN_SERVE_FE_VM_TEST_PASS" /tmp/greenservefe-vm-test.log
+
+          docker exec greenservefe-release-browser greenServeFE server-module-test.gsve \
+            | tee /tmp/greenservefe-server-module-test.log
+          grep -q "GREEN_SERVE_FE_SERVER_MODULE_TEST_PASS" /tmp/greenservefe-server-module-test.log
+
+          docker exec greenservefe-release-browser greenServeFE github-releases-test.gsve \
+            | tee /tmp/greenservefe-github-api-test.log
+          grep -q "GREEN_SERVE_FE_GITHUB_RELEASE_API_TEST_PASS" /tmp/greenservefe-github-api-test.log
+
           grep -q 'greenServeFE Releases' /tmp/greenservefe-releases.html
           grep -q 'Available releases' /tmp/greenservefe-releases.html
           if grep -q '<script' /tmp/greenservefe-releases.html; then
