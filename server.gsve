@@ -238,11 +238,29 @@ func page_url(query, kind, page) {
     return "/?search=" + server.url_encode(query) + "&kind=" + server.url_encode(kind) + "&page=" + str(page);
 }
 
+func render_page(res, page_html) {
+    define template = server.read_file("index.html");
+    if (type(template) != "string") {
+        res.status(500);
+        res.html("<!doctype html><html><body><h1>Page template unavailable</h1></body></html>");
+        return;
+    } else {
+    }
+    define rendered = server.render(template, {page_html: page_html});
+    if (type(rendered) != "string") {
+        res.status(500);
+        res.html("<!doctype html><html><body><h1>Page rendering failed</h1></body></html>");
+        return;
+    } else {
+    }
+    res.html(rendered);
+}
+
 func render_catalogue(req, res) {
     define result = fetch_releases();
     if (!result.ok) {
         res.status(502);
-        res.html("<!doctype html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1\\"><title>Release catalogue unavailable | greenServeFE</title><link rel=\\"stylesheet\\" href=\\"/style.css\\"></head><body><main class=\\"page\\"><h1>Release catalogue unavailable</h1><p>" + construct.escape(result.error) + "</p><p>" + construct.escape(str(result.details)) + "</p><a href=\\"/\\">Try again</a></main></body></html>");
+        render_page(res, "<main class=\\"page\\"><h1>Release catalogue unavailable</h1><p>" + construct.escape(result.error) + "</p><p>" + construct.escape(str(result.details)) + "</p><a href=\\"/\\">Try again</a></main>");
         return;
     } else {
     }
@@ -336,7 +354,7 @@ func render_catalogue(req, res) {
 
     res.set("Cache-Control", "no-store");
     res.status(200);
-    res.html("<!doctype html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1\\"><meta name=\\"description\\" content=\\"Official greenServeFE runtime and native module releases\\"><title>greenServeFE Releases</title><link rel=\\"icon\\" href=\\"/favicon-greenservefe.svg\\"><link rel=\\"stylesheet\\" href=\\"/style.css\\"></head><body>" + body + "</body></html>");
+    render_page(res, body);
 }
 
 func api_releases(req, res) {
