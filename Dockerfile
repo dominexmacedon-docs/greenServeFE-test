@@ -24,7 +24,10 @@ RUN apt-get update \
 
 # Install the production runtime and only the native modules required by the app.
 # The deployment platform supplies GITHUB_TOKEN at container runtime when configured.
-RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
+RUN --mount=type=secret,id=github_token,target=/run/secrets/github_token,required=false \
+    set -euo pipefail; \
+    if [ -f /run/secrets/github_token ]; then export GITHUB_TOKEN="$(cat /run/secrets/github_token)"; fi; \
+    curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
     && one install greenServeFE server gs_json system construct gs_string gs_math \
