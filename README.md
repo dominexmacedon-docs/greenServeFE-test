@@ -15,8 +15,10 @@ The repository currently contains the published runtime and module release asset
 - Displays every published release with its name, tag, publication date, release notes, and uploaded downloadable assets.
 - Shows the real `download_count` returned by GitHub for each release asset.
 - Shows the GitHub download count for every uploaded asset and calculates per-release and aggregate totals across all assets.
-- Search releases and filter native modules, GSVE packages, or runtime builds.
-- Refreshes release information from the GitHub API on demand.
+- Searches release names, tags, notes, and asset filenames on the server.
+- Filters runtime, native-module, GSVE, and other packages on the server.
+- Paginates results on the server and calculates catalogue, asset, and download totals in GSVE.
+- Uses normal HTML form submissions; the browser does not fetch, filter, sort, paginate, aggregate, or render release data.
 
 Download counts are asset-level GitHub counts, not repository traffic or estimated download numbers.
 
@@ -24,8 +26,9 @@ Download counts are asset-level GitHub counts, not repository traffic or estimat
 
 | File | Responsibility |
 |---|---|
-| `server.gsve` | GSVE backend, GitHub API requests, optional token authentication, JSON parsing, and HTTP routes |
-| `index.html` | Release browser interface and client-side filtering |
+| `server.gsve` | Owns GitHub API requests, authentication headers, JSON parsing, search, package classification, filtering, pagination, download aggregation, HTML escaping, page generation, and all HTTP routes |
+| `index.html` | Static presentation-only fallback/reference template; contains no application JavaScript |
+| `style.css` | Responsive visual presentation only |
 | `style.css` | Responsive presentation |
 | `github-releases-test.gsve` | Direct GitHub Releases API and asset metadata test |
 | `server-request-test.gsve` | Loopback HTTP tests for the application and release API route |
@@ -35,7 +38,7 @@ Download counts are asset-level GitHub counts, not repository traffic or estimat
 | `.github/workflows/docker-build.yml` | Docker build and deployed-container integration tests |
 | `start.sh` | Starts the GSVE server program |
 
-The backend imports the native `server`, `gs_json`, and `system` modules. All outbound GitHub API requests are made by GSVE using `server.request()`; the browser only calls the local `/api/releases` route. The GitHub credential is never sent to the browser.
+The backend imports the native `server`, `gs_json`, `system`, `construct`, `gs_string`, and `gs_math` modules. All outbound GitHub API requests, JSON parsing, search, package filtering, pagination, statistics, HTML escaping, and page generation run in `server.gsve`. The page is rendered by the VM and delivered as HTML; the browser has no application JavaScript and does not manage release data. Search and package filters use a standard GET form, so the browser only submits user input to the GSVE route. The GitHub credential is never sent to the browser.
 
 ## GitHub token configuration
 
@@ -79,9 +82,10 @@ Open http://localhost:3000.
 
 - `GET /` — release browser page.
 - `GET /api/health` — application health and whether a token is configured (never returns the token).
-- `GET /api/releases` — fetches and returns the published release list from the GitHub Releases API.
+- `GET /api/releases` — GSVE fetches up to 100 published releases, applies optional `search`, `kind`, `page`, and `per_page` query parameters, and returns the selected page plus aggregate statistics as JSON.
+- `GET /style.css` and `GET /favicon-greenservefe.svg` — static presentation assets served by GSVE.
 
-The releases endpoint requests up to 100 published releases in one API call. The browser displays all uploaded assets attached to those releases and reads each asset's `download_count` field.
+Supported `kind` values are `all`, `runtime`, `native`, `gsve`, and `other`. The default page size is 12 and the maximum is 48. Search covers release names, tags, notes, and asset filenames. Catalogue-wide totals are calculated before filtering and pagination.
 
 ## Tests
 
@@ -90,7 +94,7 @@ The Docker build runs:
 1. The greenServeFE VM smoke test.
 2. Native server module initialization and route registration.
 3. A direct request to GitHub's public Releases API, including JSON and asset download-count parsing.
-4. A real loopback HTTP test for the home page, health route, release API route, and 404 behavior.
+4. A real loopback HTTP test for GSVE-generated HTML, static assets, health, release search, pagination, aggregate metadata, and 404 behavior.
 
 GitHub Actions then starts the built image with its read-only workflow token and repeats the deployed HTTP checks.
 
@@ -100,9 +104,12 @@ The Dockerfile uses the existing MacoraOne installer and installs the runtime an
 
 Installed modules:
 
-- `server` — HTTP server and HTTP client.
+- `server` — HTTP server, HTTP client, query parsing, response handling, and static-file delivery.
 - `gs_json` — JSON parsing and serialization.
 - `system` — process environment access.
+- `construct` — HTML escaping for untrusted release metadata.
+- `gs_string` — case-insensitive search and string helpers.
+- `gs_math` — integer pagination calculations.
 
 No greenServeFE core source, VM, or native module ABI is changed by this application.
 
