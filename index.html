@@ -48,9 +48,9 @@
     </section>
 
     <section class="stats-grid" aria-label="Release catalogue statistics">
-      <article class="stat-card"><span class="stat-label">PUBLISHED RELEASES</span><strong id="release-total">—</strong><span class="stat-foot">Available versions</span></article>
-      <article class="stat-card"><span class="stat-label">DOWNLOADABLE ASSETS</span><strong id="asset-total">—</strong><span class="stat-foot">Published packages</span></article>
-      <article class="stat-card"><span class="stat-label">TOTAL DOWNLOADS</span><strong id="download-total">—</strong><span class="stat-foot">GitHub asset counters</span></article>
+      <article class="stat-card"><span class="stat-label">PUBLISHED RELEASES</span><strong id="release-total">Server rendered</strong><span class="stat-foot">Available versions</span></article>
+      <article class="stat-card"><span class="stat-label">DOWNLOADABLE ASSETS</span><strong id="asset-total">Server rendered</strong><span class="stat-foot">Published packages</span></article>
+      <article class="stat-card"><span class="stat-label">TOTAL DOWNLOADS</span><strong id="download-total">Server rendered</strong><span class="stat-foot">GitHub asset counters</span></article>
     </section>
 
     <section class="catalogue">
@@ -58,148 +58,22 @@
         <div><p class="section-kicker">BROWSE THE CATALOGUE</p><h2>Release directory</h2><p class="section-description">Find a runtime version or the native module your project needs.</p></div>
         <span class="catalogue-source"><span class="live-dot"></span> Live GitHub data</span>
       </div>
-      <div class="toolbar">
-        <label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search releases and assets</span><input id="search" type="search" placeholder="Search releases, modules, versions…" autocomplete="off"></label>
-        <label class="filter-box"><span class="sr-only">Filter package type</span><select id="kind"><option value="all">All packages</option><option value="runtime">Runtime builds</option><option value="native">Native modules</option><option value="gsve">GSVE packages</option><option value="other">Other ZIP packages</option></select></label>
-        <button id="refresh" class="refresh-button" type="button"><span aria-hidden="true">↻</span> Refresh</button>
-      </div>
-      <div class="results-bar"><span id="result-count">Loading releases…</span><span class="results-note">Downloads are counted by GitHub</span></div>
-      <section id="releases" class="release-grid" aria-live="polite" aria-busy="true"><div class="state-card">Connecting to the official release catalogue…</div></section>
+      <form class="toolbar" method="get" action="/">
+        <label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search releases and assets</span><input name="search" type="search" placeholder="Search releases, modules, versions…" autocomplete="off"></label>
+        <label class="filter-box"><span class="sr-only">Filter package type</span><select name="kind"><option value="all">All packages</option><option value="runtime">Runtime builds</option><option value="native">Native modules</option><option value="gsve">GSVE packages</option><option value="other">Other ZIP packages</option></select></label>
+        <button class="refresh-button" type="submit"><span aria-hidden="true">↻</span> Refresh</button>
+      </form>
+      <div class="results-bar"><span id="result-count">Release data is rendered by the GSVE backend.</span><span class="results-note">Downloads are counted by GitHub</span></div>
+      <section id="releases" class="release-grid" aria-live="polite"><div class="state-card">Open the application through the greenServeFE server to view the server-rendered catalogue.</div></section>
     </section>
 
     <footer class="footer">
       <a class="footer-brand" href="/">greenServeFE<span> RELEASE DIRECTORY</span></a>
       <span>Release metadata and asset download counts are supplied by GitHub.</span>
-      <span id="updated-at">Waiting for catalogue data</span>
+      <span>Rendered by greenServeFE VM</span>
     </footer>
   </main>
 
-  <script>
-    const releaseRoot = document.getElementById("releases");
-    const searchInput = document.getElementById("search");
-    const kindSelect = document.getElementById("kind");
-    const refreshButton = document.getElementById("refresh");
-    const numberFormat = new Intl.NumberFormat();
-    let releaseData = [];
-
-    function packageKind(assetName) {
-      const name = assetName.toLowerCase();
-      if (name.startsWith("greenservefe-linux-")) return "runtime";
-      if (name.includes("-gsve-linux-")) return "gsve";
-      if (name.includes("-linux-")) return "native";
-      return "other";
-    }
-    function isReleaseAsset(asset) { return asset && typeof asset.name === "string"; }
-    function element(tag, className, text) {
-      const node = document.createElement(tag);
-      if (className) node.className = className;
-      if (text !== undefined) node.textContent = text;
-      return node;
-    }
-    function formatDate(value) {
-      if (!value) return "Date unavailable";
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return "Date unavailable";
-      return date.toLocaleDateString(undefined, {year:"numeric", month:"short", day:"numeric"});
-    }
-    function buildAsset(asset) {
-      const row = element("div", "asset-row");
-      const details = element("div", "asset-details");
-      const name = element("a", "asset-name", asset.name);
-      name.href = asset.browser_download_url;
-      name.target = "_blank";
-      name.rel = "noopener noreferrer";
-      const meta = element("span", "asset-meta",
-        (asset.size ? (asset.size / 1048576).toFixed(2) + " MB" : "Size unavailable") +
-        "  ·  " + numberFormat.format(asset.download_count || 0) + " downloads");
-      details.append(name, meta);
-      const download = element("a", "download-link", "Download ↓");
-      download.href = asset.browser_download_url;
-      download.target = "_blank";
-      download.rel = "noopener noreferrer";
-      row.append(details, download);
-      return row;
-    }
-    function buildRelease(release) {
-      const assets = (release.assets || []).filter(isReleaseAsset);
-      const card = element("article", "release-card");
-      const header = element("div", "release-header");
-      const titleArea = element("div", "release-title-area");
-      const title = element("h3", "release-title", release.name || release.tag_name || "Untitled release");
-      const tag = element("span", "release-tag", release.tag_name || "untagged");
-      titleArea.append(title, tag);
-      const date = element("span", "release-date", formatDate(release.published_at));
-      header.append(titleArea, date);
-      card.append(header);
-      if (release.body) card.append(element("p", "release-notes", release.body.replace(/\r?\n/g, " ").slice(0, 280)));
-      const downloads = assets.reduce((sum, asset) => sum + (Number(asset.download_count) || 0), 0);
-      const assetLabel = element("div", "asset-heading");
-      assetLabel.append(
-        element("strong", "", assets.length + " downloadable " + (assets.length === 1 ? "asset" : "assets")),
-        element("span", "download-total", numberFormat.format(downloads) + " downloads")
-      );
-      card.append(assetLabel);
-      const assetList = element("div", "asset-list");
-      if (assets.length) assets.forEach(asset => assetList.append(buildAsset(asset)));
-      else assetList.append(element("span", "asset-meta empty-assets", "No downloadable assets attached to this release."));
-      card.append(assetList);
-      const releaseLink = element("a", "release-link", "View release notes on GitHub ↗");
-      releaseLink.href = release.html_url;
-      releaseLink.target = "_blank";
-      releaseLink.rel = "noopener noreferrer";
-      card.append(releaseLink);
-      return card;
-    }
-    function render() {
-      const query = searchInput.value.trim().toLowerCase();
-      const kind = kindSelect.value;
-      releaseRoot.replaceChildren();
-      const filtered = releaseData.filter(release => {
-        const assets = (release.assets || []).filter(isReleaseAsset);
-        if (kind !== "all" && !assets.some(asset => packageKind(asset.name) === kind)) return false;
-        const searchable = [release.name, release.tag_name, release.body, ...assets.map(asset => asset.name)].join(" ").toLowerCase();
-        return searchable.includes(query);
-      });
-      filtered.forEach(release => releaseRoot.append(buildRelease(release)));
-      document.getElementById("result-count").textContent = numberFormat.format(filtered.length) + " " + (filtered.length === 1 ? "release" : "releases");
-      if (!filtered.length) releaseRoot.append(element("div", "state-card", "No matching release packages. Try another search or package filter."));
-      releaseRoot.setAttribute("aria-busy", "false");
-    }
-    async function loadReleases() {
-      refreshButton.disabled = true;
-      refreshButton.innerHTML = '<span aria-hidden="true">↻</span> Loading…';
-      releaseRoot.setAttribute("aria-busy", "true");
-      releaseRoot.replaceChildren(element("div", "state-card", "Fetching published releases from GitHub…"));
-      try {
-        const response = await fetch("/api/releases", {headers: {"Accept":"application/json"}, cache:"no-store"});
-        const payload = await response.json();
-        if (!response.ok || !payload.ok || !Array.isArray(payload.releases)) {
-          throw new Error(payload.details || payload.error || "GitHub API request failed (HTTP " + response.status + ")");
-        }
-        releaseData = payload.releases;
-        const packageAssets = releaseData.flatMap(release => (release.assets || []).filter(isReleaseAsset));
-        const totalDownloads = packageAssets.reduce((sum, asset) => sum + (Number(asset.download_count) || 0), 0);
-        document.getElementById("release-total").textContent = numberFormat.format(releaseData.length);
-        document.getElementById("asset-total").textContent = numberFormat.format(packageAssets.length);
-        document.getElementById("download-total").textContent = numberFormat.format(totalDownloads);
-        document.getElementById("updated-at").textContent = "Updated " + new Date().toLocaleTimeString();
-        render();
-      } catch (error) {
-        releaseRoot.replaceChildren(element("div", "state-card error-state", "Unable to load GitHub releases. " + error.message));
-        releaseRoot.setAttribute("aria-busy", "false");
-        document.getElementById("result-count").textContent = "Catalogue request failed";
-        document.getElementById("release-total").textContent = "—";
-        document.getElementById("asset-total").textContent = "—";
-        document.getElementById("download-total").textContent = "—";
-      } finally {
-        refreshButton.disabled = false;
-        refreshButton.innerHTML = '<span aria-hidden="true">↻</span> Refresh';
-      }
-    }
-    searchInput.addEventListener("input", render);
-    kindSelect.addEventListener("change", render);
-    refreshButton.addEventListener("click", loadReleases);
-    loadReleases();
-  </script>
+  
 </body>
 </html>
