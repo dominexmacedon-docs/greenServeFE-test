@@ -1,4 +1,4 @@
-name: Build and verify Youthrive Google sign-in app
+name: Build and verify greenServeFE release browser
 
 on:
   push:
@@ -11,53 +11,50 @@ permissions:
 
 jobs:
   docker-build:
-    name: Build and verify Youthrive
+    name: Build and verify release browser
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Build Docker image and run GSVE tests
-        run: docker build --pull -t youthrive-test .
+      - name: Build Docker image and run GSVE integration tests
+        run: docker build --pull -t greenservefe-release-browser .
 
-      - name: Test the running Youthrive application
+      - name: Test the running release browser
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name youthrive-test -p 3000:3000 youthrive-test
+          docker run -d --name greenservefe-release-browser \
+            -e GITHUB_TOKEN \
+            -p 3000:3000 \
+            greenservefe-release-browser
+
           cleanup() {
-            docker logs youthrive-test || true
-            docker rm -f youthrive-test >/dev/null 2>&1 || true
+            docker logs greenservefe-release-browser || true
+            docker rm -f greenservefe-release-browser >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
           curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:3000/ -o /tmp/youthrive-login.html
-          grep -q 'Youthrive' /tmp/youthrive-login.html
-          grep -q 'g_id_signin' /tmp/youthrive-login.html
-          grep -q 'accounts.google.com/gsi/client' /tmp/youthrive-login.html
-          grep -q 'data-client_id=' /tmp/youthrive-login.html
-          grep -q 'data-login_uri=' /tmp/youthrive-login.html
-          ! grep -qi 'HEIN-TEST-2026' /tmp/youthrive-login.html
-          ! grep -qi 'Hein Htut Aung' /tmp/youthrive-login.html
+            http://127.0.0.1:3000/ -o /tmp/greenservefe-releases.html
+          grep -q 'greenServeFE Releases' /tmp/greenservefe-releases.html
+          grep -q 'Available releases' /tmp/greenservefe-releases.html
 
-          protected_result="$(curl --location --silent --show-error --output /tmp/youthrive-protected.html --write-out '%{http_code} %{url_effective}' http://127.0.0.1:3000/home)"
-          echo "Protected-route result: $protected_result"
-          test "$protected_result" = "200 http://127.0.0.1:3000/"
-          grep -q 'g_id_signin' /tmp/youthrive-protected.html
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/health \
+            | jq -e '.ok == true and .application == "greenServeFE Release Browser"'
 
-          logout_status="$(curl --silent --show-error --output /dev/null --dump-header /tmp/youthrive-logout.headers --write-out '%{http_code}' --request POST --data '' http://127.0.0.1:3000/logout)"
-          echo "Logout HTTP status: $logout_status"
-          cat /tmp/youthrive-logout.headers
-          test "$logout_status" = "303"
-          grep -qi '^Set-Cookie: youthrive_session=expired;.*Max-Age=0' /tmp/youthrive-logout.headers
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/releases \
+            | tee /tmp/greenservefe-releases.json \
+            | jq -e '.ok == true and .repository == "dominexmacedon-docs/greenServeFE-build" and (.releases | length > 0)'
 
-          docker exec youthrive-test greenServeFE server-request-test.gsve \
-            | tee /tmp/youthrive-http-test.log
-          grep -q "GREEN_SERVE_FE_YOUTHRIVE_HTTP_TEST_PASS" /tmp/youthrive-http-test.log
+          jq -e '[.releases[].assets[]? | select(.name | endswith("-linux-x86_64.zip")) | .download_count] | length > 0' \
+            /tmp/greenservefe-releases.json
 
-          curl --fail --silent --show-error http://127.0.0.1:3000/style.css \
-            | grep -q 'font-family'
+          docker exec greenservefe-release-browser greenServeFE server-request-test.gsve \
+            | tee /tmp/greenservefe-http-test.log
+          grep -q "GREEN_SERVE_FE_GITHUB_RELEASE_HTTP_TEST_PASS" /tmp/greenservefe-http-test.log
 
-          echo "GREEN_SERVE_FE_YOUTHRIVE_DEPLOYED_HTTP_TEST_PASS"
+          echo "GREEN_SERVE_FE_RELEASE_BROWSER_DEPLOYED_HTTP_TEST_PASS"
