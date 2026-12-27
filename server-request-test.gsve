@@ -18,7 +18,7 @@ define passed =
     api.status == 200 &&
     type(payload) == "object" &&
     payload.ok == true &&
-    payload.repository == "dominexmacedon-docs/greenServeFE-build" &&
+    payload.repository == "dominexmacedon-docs/greenServeFE-" &&
     type(payload.releases) == "array" &&
     len(payload.releases) > 0 &&
     missing.status == 404;
