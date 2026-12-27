@@ -60,7 +60,7 @@ RUN --mount=type=secret,id=github_token,target=/run/secrets/github_token,require
       if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then ready=1; break; fi; \
       sleep 1; \
     done; \
-    test "$ready" = "1"; \
+    if [ "$ready" != "1" ]; then cat /tmp/greenservefe-release-browser.log; exit 1; fi; \
     greenServeFE server-request-test.gsve | tee /tmp/github-release-http-test.log; \
     grep -q "GREEN_SERVE_FE_GITHUB_RELEASE_HTTP_TEST_PASS" /tmp/github-release-http-test.log
 
