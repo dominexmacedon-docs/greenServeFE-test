@@ -29,7 +29,6 @@ Download counts are asset-level GitHub counts, not repository traffic or estimat
 | `server.gsve` | Owns GitHub API requests, authentication headers, JSON parsing, search, package classification, filtering, pagination, download aggregation, HTML escaping, page generation, and all HTTP routes |
 | `index.html` | Script-free HTML document template; GSVE inserts the generated page content with `server.render()` |
 | `style.css` | Responsive visual presentation only |
-| `style.css` | Responsive presentation |
 | `github-releases-test.gsve` | Direct GitHub Releases API and asset metadata test |
 | `server-request-test.gsve` | Loopback HTTP tests for the application and release API route |
 | `vm-test.gsve` | Core language and bytecode VM smoke test |
