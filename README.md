@@ -52,7 +52,7 @@ Use a GitHub token with read access to the `greenServeFE-` repository. The repos
 
 The backend reads it using `system.env_get("GITHUB_TOKEN")` and adds the Authorization header only on the server. If it is unset, the API request remains unauthenticated and uses GitHub's public API rate limit.
 
-For GitHub Actions, the workflow uses the `GREEN_SERVEFE_RELEASE_TOKEN` repository secret when configured, and otherwise falls back to the automatically provided `github.token`. The token is passed to the running test container as an environment variable, not baked into the Docker image.
+For GitHub Actions, the workflow uses the `GREEN_SERVEFE_RELEASE_TOKEN` repository secret when configured, and otherwise falls back to the automatically provided `github.token`. The token is supplied as a temporary BuildKit secret for package installation and as a runtime environment variable for the test container. Neither use writes the token into an image layer.
 
 ## Run with Docker
 
