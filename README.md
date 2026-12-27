@@ -4,8 +4,8 @@ A release and native-module browser built with the **greenServeFE language and b
 
 The application fetches published GitHub Releases from:
 
-- Repository: https://github.com/dominexmacedon-docs/greenServeFE-build
-- Releases API: https://api.github.com/repos/dominexmacedon-docs/greenServeFE-build/releases
+- Repository: https://github.com/dominexmacedon-docs/greenServeFE-
+- Releases API: https://api.github.com/repos/dominexmacedon-docs/greenServeFE-/releases
 
 The repository currently contains the published runtime and module release assets, so the application uses it as the single source for release metadata. It does not scrape GitHub HTML pages.
 
@@ -45,11 +45,11 @@ The GitHub repository and releases are public, so the application can fetch them
 GITHUB_TOKEN
 ```
 
-Use a fine-grained token with read-only **Contents** permission for the public `greenServeFE-build` repository. Configure it as a secret/environment variable in the deployment platform. Do not place the token in `.gsve`, HTML, Dockerfile, workflow source, or a committed configuration file.
+Use a GitHub token with read access to the `greenServeFE-` repository. The repository is public, so the token is optional for basic access but recommended for authenticated API rate limits. Configure it as a secret/environment variable in the deployment platform. Do not place the token in `.gsve`, HTML, Dockerfile, workflow source, or a committed configuration file.
 
 The backend reads it using `system.env_get("GITHUB_TOKEN")` and adds the Authorization header only on the server. If it is unset, the API request remains unauthenticated and uses GitHub's public API rate limit.
 
-For GitHub Actions, the workflow uses the automatically provided `github.token` with `contents: read` permission. It is passed to the running test container as an environment variable, not baked into the Docker image.
+For GitHub Actions, the workflow uses the `GREEN_SERVEFE_RELEASE_TOKEN` repository secret when configured, and otherwise falls back to the automatically provided `github.token`. The token is passed to the running test container as an environment variable, not baked into the Docker image.
 
 ## Run with Docker
 
@@ -81,7 +81,7 @@ Open http://localhost:3000.
 - `GET /api/health` — application health and whether a token is configured (never returns the token).
 - `GET /api/releases` — fetches and returns the published release list from the GitHub Releases API.
 
-The releases endpoint requests up to 100 published releases in one API call. The browser filters the returned release assets to Linux ZIP packages and reads each asset's `download_count` field.
+The releases endpoint requests up to 100 published releases in one API call. The browser displays uploaded ZIP assets from those releases and reads each asset's `download_count` field.
 
 ## Tests
 
@@ -96,7 +96,7 @@ GitHub Actions then starts the built image with its read-only workflow token and
 
 ## Runtime installation
 
-The Dockerfile uses the existing MacoraOne installer and `one install` for required runtime modules. When the runtime or server package is not available through the package catalogue, the Dockerfile falls back to the matching Linux release ZIP in `dominexmacedon-docs/greenServeFE-build`.
+The Dockerfile uses the existing MacoraOne installer and installs the runtime and required native modules directly from the `greenServeFE-` release catalogue with `one install`. MacoraOne is the installer; `greenServeFE-` is the central source of the published ZIP releases.
 
 Installed modules:
 
