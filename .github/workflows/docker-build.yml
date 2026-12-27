@@ -42,6 +42,11 @@ jobs:
             http://127.0.0.1:3000/ -o /tmp/greenservefe-releases.html
           grep -q 'greenServeFE Releases' /tmp/greenservefe-releases.html
           grep -q 'Available releases' /tmp/greenservefe-releases.html
+          if grep -q '<script' /tmp/greenservefe-releases.html; then
+            echo 'Unexpected browser-side script in GSVE-rendered page' >&2
+            exit 1
+          fi
+          grep -q 'method="get"' /tmp/greenservefe-releases.html
 
           curl --fail --silent --show-error http://127.0.0.1:3000/api/health \
             | jq -e '.ok == true and .application == "greenServeFE Release Browser"'
