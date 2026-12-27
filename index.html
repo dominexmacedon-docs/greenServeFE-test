@@ -3,57 +3,238 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sign in to Youthrive with your Google account.">
-  <title>Sign in · Youthrive</title>
+  <meta name="description" content="Browse greenServeFE runtime and native-module releases with live GitHub asset download counts.">
+  <title>greenServeFE Releases</title>
   <link rel="stylesheet" href="/style.css">
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="Youthrive home">
-      <span class="brand-mark">Y</span>
-      <span>Youthrive</span>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="greenServeFE releases home">
+      <span class="brand-mark">g</span>
+      <span>greenServeFE</span>
     </a>
-    <span class="header-note">Member access</span>
+    <a class="github-link" href="https://github.com/dominexmacedon-docs/greenServeFE-build/releases" target="_blank" rel="noopener noreferrer">GitHub releases</a>
   </header>
 
-  <main class="auth-layout">
-    <section class="intro">
-      <p class="eyebrow">WELCOME TO YOUTHRIVE</p>
-      <h1>Make room for what comes next.</h1>
-      <p class="description">Sign in with your Google account to continue to your Youthrive space.</p>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">RELEASES AND DISTRIBUTION</p>
+      <h1>Runtime and native modules.</h1>
+      <p class="intro">Browse published greenServeFE releases, inspect Linux packages, and download release assets directly from GitHub.</p>
+      <div class="source-line">
+        <span class="live-dot"></span>
+        <span>Live data from</span>
+        <a href="https://github.com/dominexmacedon-docs/greenServeFE-build" target="_blank" rel="noopener noreferrer">dominexmacedon-docs/greenServeFE-build</a>
+      </div>
     </section>
 
-    <section class="auth-card" aria-labelledby="signin-title">
-      <div class="card-heading">
-        <p class="eyebrow">YOUR ACCOUNT</p>
-        <h2 id="signin-title">Sign in</h2>
-        <p class="card-description">Use the Google account connected to your Youthrive access.</p>
-      </div>
-
-      <p class="feedback" role="alert" aria-live="polite">{{error_message}}</p>
-
-      <div id="g_id_onload"
-           data-client_id="{{google_client_id}}"
-           data-login_uri="{{login_uri}}"
-           data-auto_prompt="false"
-           data-ux_mode="redirect">
-      </div>
-      <div class="google-button-wrap">
-        <div class="g_id_signin"
-             data-type="standard"
-             data-shape="rectangular"
-             data-theme="outline"
-             data-text="continue_with"
-             data-size="large"
-             data-logo_alignment="left"
-             data-width="320">
-        </div>
-      </div>
-      <p class="privacy-note">Your Google credential is verified by Firebase Authentication. Your Firebase session tokens are stored on the server, not in browser storage.</p>
+    <section class="summary" aria-label="Release statistics">
+      <article class="stat">
+        <span class="stat-label">Published releases</span>
+        <strong id="release-total">—</strong>
+      </article>
+      <article class="stat">
+        <span class="stat-label">Downloadable packages</span>
+        <strong id="asset-total">—</strong>
+      </article>
+      <article class="stat">
+        <span class="stat-label">Total asset downloads</span>
+        <strong id="download-total">—</strong>
+      </article>
     </section>
 
-    <footer class="page-footer">Youthrive · Secure member sign-in</footer>
+    <section class="toolbar" aria-label="Release filters">
+      <div class="search-wrap">
+        <label class="sr-only" for="search">Search releases and assets</label>
+        <input id="search" type="search" placeholder="Search modules, versions, or assets">
+      </div>
+      <label class="sr-only" for="kind">Release type</label>
+      <select id="kind">
+        <option value="all">All packages</option>
+        <option value="native">Native modules</option>
+        <option value="gsve">GSVE packages</option>
+        <option value="runtime">Runtime builds</option>
+      </select>
+      <button id="refresh" type="button">Refresh releases</button>
+    </section>
+
+    <div class="results-heading">
+      <h2>Available releases</h2>
+      <span id="result-count" class="muted">Loading from GitHub…</span>
+    </div>
+
+    <section id="releases" class="release-grid" aria-live="polite">
+      <div class="state-card">Fetching published releases from GitHub…</div>
+    </section>
+
+    <footer class="footer">
+      <span>Release metadata and download counts are provided by the GitHub Releases API.</span>
+      <span id="updated-at"></span>
+    </footer>
   </main>
+
+  <script>
+    const releaseRoot = document.getElementById("releases");
+    const searchInput = document.getElementById("search");
+    const kindSelect = document.getElementById("kind");
+    const refreshButton = document.getElementById("refresh");
+    const numberFormat = new Intl.NumberFormat();
+
+    let releaseData = [];
+
+    function packageKind(assetName) {
+      const name = assetName.toLowerCase();
+      if (name.includes("greenservefe-linux-")) return "runtime";
+      if (name.includes("-gsve-linux-")) return "gsve";
+      if (name.endsWith("-linux-x86_64.zip")) return "native";
+      return "other";
+    }
+
+    function isPackageAsset(asset) {
+      return asset && typeof asset.name === "string" &&
+        (asset.name.endsWith("-linux-x86_64.zip") ||
+         asset.name.endsWith("-gsve-linux-x86_64.zip"));
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function formatDate(value) {
+      if (!value) return "Publication date unavailable";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "Publication date unavailable";
+      return date.toLocaleDateString(undefined, {year:"numeric", month:"short", day:"numeric"});
+    }
+
+    function buildAsset(asset) {
+      const row = element("div", "asset-row");
+      const details = element("div", "asset-details");
+      const name = element("a", "asset-name", asset.name);
+      name.href = asset.browser_download_url;
+      name.target = "_blank";
+      name.rel = "noopener noreferrer";
+      const meta = element("span", "asset-meta",
+        (asset.size ? (asset.size / 1048576).toFixed(2) + " MB" : "Size unavailable") +
+        " · " + numberFormat.format(asset.download_count || 0) + " downloads");
+      details.append(name, meta);
+      const download = element("a", "download-link", "Download");
+      download.href = asset.browser_download_url;
+      download.target = "_blank";
+      download.rel = "noopener noreferrer";
+      row.append(details, download);
+      return row;
+    }
+
+    function buildRelease(release) {
+      const assets = (release.assets || []).filter(isPackageAsset);
+      if (!assets.length) return null;
+
+      const card = element("article", "release-card");
+      const header = element("div", "release-header");
+      const titleArea = element("div", "release-title-area");
+      const title = element("h3", "release-title", release.name || release.tag_name || "Untitled release");
+      const tag = element("span", "release-tag", release.tag_name || "untagged");
+      titleArea.append(title, tag);
+      const date = element("span", "release-date", formatDate(release.published_at));
+      header.append(titleArea, date);
+      card.append(header);
+
+      if (release.body) {
+        const notes = element("p", "release-notes", release.body.replace(/\r?\n/g, " ").slice(0, 260));
+        card.append(notes);
+      }
+
+      const downloads = assets.reduce((sum, asset) => sum + (Number(asset.download_count) || 0), 0);
+      const assetLabel = element("div", "asset-heading");
+      assetLabel.append(
+        element("strong", "", assets.length + " downloadable " + (assets.length === 1 ? "asset" : "assets")),
+        element("span", "download-total", numberFormat.format(downloads) + " downloads")
+      );
+      card.append(assetLabel);
+
+      const assetList = element("div", "asset-list");
+      assets.forEach(asset => assetList.append(buildAsset(asset)));
+      card.append(assetList);
+
+      const releaseLink = element("a", "release-link", "Release notes on GitHub");
+      releaseLink.href = release.html_url;
+      releaseLink.target = "_blank";
+      releaseLink.rel = "noopener noreferrer";
+      card.append(releaseLink);
+      return {card, assets, downloads};
+    }
+
+    function render() {
+      const query = searchInput.value.trim().toLowerCase();
+      const kind = kindSelect.value;
+      releaseRoot.replaceChildren();
+
+      const filtered = releaseData.filter(release => {
+        const assets = (release.assets || []).filter(isPackageAsset);
+        if (!assets.length) return false;
+        if (kind !== "all" && !assets.some(asset => packageKind(asset.name) === kind)) return false;
+        const searchable = [
+          release.name, release.tag_name, release.body,
+          ...assets.map(asset => asset.name)
+        ].join(" ").toLowerCase();
+        return searchable.includes(query);
+      });
+
+      filtered.forEach(release => {
+        const built = buildRelease(release);
+        if (built) releaseRoot.append(built.card);
+      });
+
+      document.getElementById("result-count").textContent =
+        filtered.length + " release" + (filtered.length === 1 ? "" : "s");
+      if (!filtered.length) {
+        releaseRoot.append(element("div", "state-card", "No matching release packages were found."));
+      }
+    }
+
+    async function loadReleases() {
+      refreshButton.disabled = true;
+      refreshButton.textContent = "Refreshing…";
+      releaseRoot.replaceChildren(element("div", "state-card", "Fetching published releases from GitHub…"));
+      try {
+        const response = await fetch("/api/releases", {headers: {"Accept":"application/json"}});
+        const payload = await response.json();
+        if (!response.ok || !payload.ok || !Array.isArray(payload.releases)) {
+          throw new Error(payload.details || payload.error || "GitHub API request failed (HTTP " + response.status + ")");
+        }
+
+        releaseData = payload.releases;
+        const packageAssets = releaseData.flatMap(release =>
+          (release.assets || []).filter(isPackageAsset));
+        const totalDownloads = packageAssets.reduce((sum, asset) =>
+          sum + (Number(asset.download_count) || 0), 0);
+
+        document.getElementById("release-total").textContent = numberFormat.format(releaseData.length);
+        document.getElementById("asset-total").textContent = numberFormat.format(packageAssets.length);
+        document.getElementById("download-total").textContent = numberFormat.format(totalDownloads);
+        document.getElementById("updated-at").textContent = "Updated " + new Date().toLocaleTimeString();
+        render();
+      } catch (error) {
+        releaseRoot.replaceChildren(element("div", "state-card error-state",
+          "Unable to load GitHub releases. " + error.message));
+        document.getElementById("result-count").textContent = "Request failed";
+        document.getElementById("release-total").textContent = "—";
+        document.getElementById("asset-total").textContent = "—";
+        document.getElementById("download-total").textContent = "—";
+      } finally {
+        refreshButton.disabled = false;
+        refreshButton.textContent = "Refresh releases";
+      }
+    }
+
+    searchInput.addEventListener("input", render);
+    kindSelect.addEventListener("change", render);
+    refreshButton.addEventListener("click", loadReleases);
+    loadReleases();
+  </script>
 </body>
 </html>
