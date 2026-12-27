@@ -1,4 +1,4 @@
-# Verify the server module can call GitHub's public Releases API
+# Verify the server module can call the central greenServeFE release repository
 # and gs_json can parse release and asset download-count metadata.
 import server;
 import gs_json;
@@ -11,7 +11,7 @@ define headers = {
 
 define response = server.request(
     "GET",
-    "https://api.github.com/repos/dominexmacedon-docs/greenServeFE-build/releases?per_page=2",
+    "https://api.github.com/repos/dominexmacedon-docs/greenServeFE-/releases?per_page=2",
     null,
     headers
 );
