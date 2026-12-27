@@ -260,7 +260,7 @@ func render_catalogue(req, res) {
     define result = fetch_releases();
     if (!result.ok) {
         res.status(502);
-        render_page(res, "<main class=\\"page\\"><h1>Release catalogue unavailable</h1><p>" + construct.escape(result.error) + "</p><p>" + construct.escape(str(result.details)) + "</p><a href=\\"/\\">Try again</a></main>");
+        render_page(res, "<main class=\"page\"><h1>Release catalogue unavailable</h1><p>" + construct.escape(result.error) + "</p><p>" + construct.escape(str(result.details)) + "</p><a href=\"/\">Try again</a></main>");
         return;
     } else {
     }
