@@ -1,19 +1,30 @@
 # Run while server.gsve is listening on 127.0.0.1:3000.
+# Verify GSVE-rendered HTML, static assets, backend filtering and pagination.
 import server;
 import gs_json;
 
 define home = server.request("GET", "http://127.0.0.1:3000/", null, {});
 define css = server.request("GET", "http://127.0.0.1:3000/style.css", null, {});
+define favicon = server.request("GET", "http://127.0.0.1:3000/favicon-greenservefe.svg", null, {});
 define health = server.request("GET", "http://127.0.0.1:3000/api/health", null, {});
 define api = server.request("GET", "http://127.0.0.1:3000/api/releases", null, {});
+define paged = server.request("GET", "http://127.0.0.1:3000/api/releases?page=1&per_page=1", null, {});
+define searched = server.request("GET", "http://127.0.0.1:3000/api/releases?search=greenServeFE&per_page=2", null, {});
 define missing = server.request("GET", "http://127.0.0.1:3000/not-found", null, {});
 
 define payload = gs_json.parse(api.body);
+define paged_payload = gs_json.parse(paged.body);
+define searched_payload = gs_json.parse(searched.body);
+
 define passed =
     home.status == 200 &&
     contains(home.body, "greenServeFE Releases") &&
+    contains(home.body, "Available releases") &&
+    contains(home.body, "method=\\"get\\"") &&
+    !contains(home.body, "<script") &&
     css.status == 200 &&
     len(css.body) > 1000 &&
+    favicon.status == 200 &&
     health.status == 200 &&
     api.status == 200 &&
     type(payload) == "object" &&
@@ -21,6 +32,15 @@ define passed =
     payload.repository == "dominexmacedon-docs/greenServeFE-" &&
     type(payload.releases) == "array" &&
     len(payload.releases) > 0 &&
+    type(payload.stats) == "object" &&
+    paged.status == 200 &&
+    paged_payload.ok == true &&
+    paged_payload.page == 1 &&
+    paged_payload.per_page == 1 &&
+    len(paged_payload.releases) == 1 &&
+    searched.status == 200 &&
+    searched_payload.ok == true &&
+    searched_payload.query == "greenservefe" &&
     missing.status == 404;
 
 if (passed) {
@@ -29,9 +49,11 @@ if (passed) {
     print("GREEN_SERVE_FE_GITHUB_RELEASE_HTTP_TEST_FAIL");
     print("Home: " + str(home.status));
     print("CSS: " + str(css.status));
+    print("Favicon: " + str(favicon.status));
     print("Health: " + str(health.status));
     print("GitHub API route: " + str(api.status));
-    print("GitHub API body length: " + str(len(api.body)));
-    print("Parsed response type: " + type(payload));
+    print("Paged API route: " + str(paged.status));
+    print("Search API route: " + str(searched.status));
+    print("API body length: " + str(len(api.body)));
     print("Not found: " + str(missing.status));
 }
