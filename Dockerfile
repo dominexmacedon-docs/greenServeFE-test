@@ -18,21 +18,20 @@ ENV PORT=3000
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl unzip sudo jq \
+        ca-certificates curl unzip sudo \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Install the production runtime and only the native modules required by the app.
-# The deployment platform supplies GITHUB_TOKEN at container runtime when configured.
+# This app uses the greenServeFE VM and its native HTTP server module.
 RUN --mount=type=secret,id=github_token,target=/run/secrets/github_token,required=false \
     set -euo pipefail; \
     if [ -f /run/secrets/github_token ]; then export GITHUB_TOKEN="$(cat /run/secrets/github_token)"; fi; \
     curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
-    && one install greenServeFE server gs_json system construct gs_string gs_math \
+    && one install greenServeFE server \
     && greenServeFE --version \
-    && for module in server gs_json system construct gs_string gs_math; do test -s "/usr/local/lib/modules/$module.so"; done
+    && test -s /usr/local/lib/modules/server.so
 
 COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
 ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
@@ -42,6 +41,4 @@ COPY . .
 RUN chmod +x /app/start.sh
 
 EXPOSE 3000
-
-# EthioDeploy starts this command when it launches the production container.
 CMD ["/app/start.sh"]
