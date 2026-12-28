@@ -1,0 +1,43 @@
+# Multiple-choice knowledge quiz served by the greenServeFE VM.
+import server;
+
+func home(req, res) {
+    define page = server.read_file("index.html");
+    if (type(page) != "string") {
+        res.status(500);
+        res.html("<!doctype html><html><body><h1>Quiz page unavailable</h1></body></html>");
+        return;
+    } else {
+    }
+    res.set("Cache-Control", "no-store");
+    res.html(page);
+}
+
+func health(req, res) {
+    res.json({
+        ok: true,
+        application: "greenServeFE Multiple Choice Quiz",
+        language: "greenServeFE",
+        runtime: "greenServeFE VM"
+    });
+}
+
+func not_found(req, res) {
+    res.status(404);
+    res.html("<!doctype html><html><body><h1>404 - Not found</h1><a href=\"/\">Open the quiz</a></body></html>");
+}
+
+server.get("/", home);
+server.get("/api/health", health);
+server.get("/*", not_found);
+
+print("greenServeFE Multiple Choice Quiz listening on port 3000");
+server.serve(".", 3000, {
+    host: "0.0.0.0",
+    static: false,
+    workers: 1,
+    backlog: 128,
+    request_timeout: 30,
+    max_body_size: 1048576,
+    max_keep_alive_requests: 200
+});
