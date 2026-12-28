@@ -22,11 +22,8 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# This app uses the greenServeFE VM and its native HTTP server module.
-RUN --mount=type=secret,id=github_token,target=/run/secrets/github_token,required=false \
-    set -euo pipefail; \
-    if [ -f /run/secrets/github_token ]; then export GITHUB_TOKEN="$(cat /run/secrets/github_token)"; fi; \
-    curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
+# Install the public greenServeFE runtime and native HTTP server module.
+RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
     && one install greenServeFE server \
