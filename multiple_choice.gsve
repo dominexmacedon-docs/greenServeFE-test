@@ -1,33 +1,220 @@
-# Multiple-choice knowledge quiz served by the greenServeFE VM.
+# Multiple-choice quiz.
+# Questions, answer keys, validation, scoring, and result rendering live in GSVE.
+# The HTML file is a presentation template only.
+
 import server;
 
-func home(req, res) {
-    define page = server.read_file("index.html");
-    if (type(page) != "string") {
-        res.status(500);
-        res.html("<!doctype html><html><body><h1>Quiz page unavailable</h1></body></html>");
-        return;
+define QUESTIONS = [
+    {
+        prompt: "Who developed greenServeFE?",
+        options: ["Linus Torvalds", "Dominex Macedon", "Guido van Rossum", "James Gosling"],
+        answer: 1,
+        note: "greenServeFE was developed by Dominex Macedon."
+    },
+    {
+        prompt: "Who co-founded Facebook and became its CEO?",
+        options: ["Mark Zuckerberg", "Bill Gates", "Larry Page", "Jeff Bezos"],
+        answer: 0,
+        note: "Mark Zuckerberg co-founded Facebook with fellow Harvard students."
+    },
+    {
+        prompt: "Which company owns YouTube?",
+        options: ["Microsoft", "Google", "Apple", "ByteDance"],
+        answer: 1,
+        note: "YouTube is owned by Google, which is part of Alphabet."
+    },
+    {
+        prompt: "Which company developed TikTok?",
+        options: ["Meta", "Microsoft", "ByteDance", "Apple"],
+        answer: 2,
+        note: "TikTok was developed by ByteDance."
+    },
+    {
+        prompt: "Who founded Google?",
+        options: ["Steve Jobs and Steve Wozniak", "Bill Gates and Paul Allen", "Larry Ellison and Bob Miner", "Larry Page and Sergey Brin"],
+        answer: 3,
+        note: "Google was founded by Larry Page and Sergey Brin."
+    },
+    {
+        prompt: "Who founded Microsoft?",
+        options: ["Bill Gates and Paul Allen", "Larry Page and Sergey Brin", "Steve Jobs and Ronald Wayne", "David Filo and Jerry Yang"],
+        answer: 0,
+        note: "Microsoft was founded by Bill Gates and Paul Allen."
+    },
+    {
+        prompt: "Who were the three co-founders of Apple?",
+        options: ["Bill Gates, Paul Allen, and Steve Ballmer", "Steve Jobs, Steve Wozniak, and Ronald Wayne", "Larry Page, Sergey Brin, and Eric Schmidt", "Jeff Bezos, Andy Jassy, and Werner Vogels"],
+        answer: 1,
+        note: "Apple was founded by Steve Jobs, Steve Wozniak, and Ronald Wayne."
+    },
+    {
+        prompt: "Who founded Amazon?",
+        options: ["Elon Musk", "Mark Zuckerberg", "Jeff Bezos", "Satya Nadella"],
+        answer: 2,
+        note: "Jeff Bezos founded Amazon."
+    },
+    {
+        prompt: "Who created the Linux kernel?",
+        options: ["Dennis Ritchie", "Ken Thompson", "Richard Stallman", "Linus Torvalds"],
+        answer: 3,
+        note: "Linus Torvalds created the Linux kernel."
+    },
+    {
+        prompt: "Who created the Python programming language?",
+        options: ["Guido van Rossum", "Brendan Eich", "Bjarne Stroustrup", "James Gosling"],
+        answer: 0,
+        note: "Guido van Rossum created Python."
+    },
+    {
+        prompt: "Who created the Java programming language?",
+        options: ["Anders Hejlsberg", "Dennis Ritchie", "James Gosling", "Linus Torvalds"],
+        answer: 2,
+        note: "James Gosling led the creation of Java at Sun Microsystems."
+    },
+    {
+        prompt: "Who originally created the Git version-control system?",
+        options: ["Tim Berners-Lee", "Linus Torvalds", "Guido van Rossum", "Brendan Eich"],
+        answer: 1,
+        note: "Linus Torvalds created Git."
+    }
+];
+
+func render_quiz(message) {
+    define cards = "";
+    for (i in range(len(QUESTIONS))) {
+        define question = QUESTIONS[i];
+        define choices = "";
+        for (j in range(len(question.options))) {
+            choices = choices +
+                "<label class=\"choice\"><input type=\"radio\" name=\"q" +
+                str(i) + "\" value=\"" + str(j) + "\" required>" +
+                "<span class=\"choice-letter\">" +
+                (["A", "B", "C", "D"][j]) +
+                "</span><span>" + question.options[j] + "</span></label>";
+        }
+        cards = cards +
+            "<fieldset class=\"question-card\"><legend><span class=\"question-number\">QUESTION " +
+            str(i + 1) + " OF " + str(len(QUESTIONS)) +
+            "</span><span class=\"question-title\">" + question.prompt +
+            "</span></legend><div class=\"choices\">" + choices +
+            "</div></fieldset>";
+    }
+
+    define notice = "";
+    if (message != "") {
+        notice = "<p class=\"notice\" role=\"alert\">" + message + "</p>";
+    }
+
+    return "<section class=\"intro\"><p class=\"eyebrow\">GREENSERVEFE KNOWLEDGE CHECK</p>" +
+        "<h1>How well do you know the tech world?</h1>" +
+        "<p>Answer 12 questions about greenServeFE, social platforms, and technology companies. Choose one answer for every question.</p>" +
+        "<div class=\"quiz-meta\"><span>12 questions</span><span>4 choices each</span><span>One point per correct answer</span></div></section>" +
+        notice + "<form class=\"quiz-form\" method=\"post\" action=\"/submit\">" +
+        cards + "<button class=\"submit-button\" type=\"submit\">Submit answers</button></form>";
+}
+
+func render_results(score, details) {
+    define percentage = (score * 100) / len(QUESTIONS);
+    define message = "Keep learning and try again.";
+    if (score >= 10) {
+        message = "Excellent work — you know your tech history!";
+    } else if (score >= 7) {
+        message = "Good effort — you know quite a bit.";
     } else {
     }
+
+    return "<section class=\"result-hero\"><p class=\"eyebrow\">QUIZ COMPLETE</p>" +
+        "<h1>Your result</h1><div class=\"score\">" + str(score) + "<span> / " +
+        str(len(QUESTIONS)) + "</span></div><p class=\"result-message\">" +
+        message + "</p><p class=\"result-percent\">" + str(percentage) +
+        "% correct</p><a class=\"submit-button retry\" href=\"/\">Try again</a></section>" +
+        "<section class=\"review\"><h2>Answer review</h2>" + details + "</section>";
+}
+
+func home(req, res) {
     res.set("Cache-Control", "no-store");
-    res.html(page);
+    res.render("index.html", {
+        title: "greenServeFE | Multiple-choice quiz",
+        content: render_quiz("")
+    });
+}
+
+func submit(req, res) {
+    if (type(req.form) != "object") {
+        res.status(400);
+        res.render("index.html", {
+            title: "greenServeFE | Multiple-choice quiz",
+            content: render_quiz("Please submit your answers using the quiz form.")
+        });
+        return;
+    }
+
+    define score = 0;
+    define details = "";
+
+    for (i in range(len(QUESTIONS))) {
+        define question = QUESTIONS[i];
+        define field_name = "q" + str(i);
+        define selected = req.form[field_name];
+
+        if (type(selected) != "string" ||
+            (selected != "0" && selected != "1" &&
+             selected != "2" && selected != "3")) {
+            res.status(400);
+            res.set("Cache-Control", "no-store");
+            res.render("index.html", {
+                title: "greenServeFE | Multiple-choice quiz",
+                content: render_quiz("Please answer every question before submitting.")
+            });
+            return;
+        }
+
+        define selected_index = num(selected);
+        if (selected_index == question.answer) {
+            score = score + 1;
+            details = details +
+                "<article class=\"review-card correct\"><h3>" +
+                str(i + 1) + ". " + question.prompt +
+                "</h3><p class=\"review-status\">Correct</p><p>" +
+                question.options[question.answer] + "</p><p class=\"explanation\">" +
+                question.note + "</p></article>";
+        } else {
+            details = details +
+                "<article class=\"review-card incorrect\"><h3>" +
+                str(i + 1) + ". " + question.prompt +
+                "</h3><p class=\"review-status\">Not quite</p><p>Your answer: " +
+                question.options[selected_index] + "</p><p>Correct answer: <strong>" +
+                question.options[question.answer] + "</strong></p><p class=\"explanation\">" +
+                question.note + "</p></article>";
+        }
+    }
+
+    res.set("Cache-Control", "no-store");
+    res.render("index.html", {
+        title: "greenServeFE | Quiz results",
+        content: render_results(score, details)
+    });
 }
 
 func health(req, res) {
     res.json({
         ok: true,
         application: "greenServeFE Multiple Choice Quiz",
-        language: "greenServeFE",
-        runtime: "greenServeFE VM"
+        runtime: "greenServeFE VM",
+        question_count: len(QUESTIONS)
     });
 }
 
 func not_found(req, res) {
     res.status(404);
-    res.html("<!doctype html><html><body><h1>404 - Not found</h1><a href=\"/\">Open the quiz</a></body></html>");
+    res.render("index.html", {
+        title: "Page not found | greenServeFE Quiz",
+        content: "<section class=\"intro\"><p class=\"eyebrow\">404</p><h1>Page not found</h1><a class=\"submit-button retry\" href=\"/\">Back to quiz</a></section>"
+    });
 }
 
 server.get("/", home);
+server.post("/submit", submit);
 server.get("/api/health", health);
 server.get("/*", not_found);
 
