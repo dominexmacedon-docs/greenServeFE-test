@@ -93,8 +93,8 @@ func render_quiz(message) {
                 "</span><span>" + question.options[j] + "</span></label>";
         }
         cards = cards +
-            "<fieldset class=\"question-card\"><legend><span class=\"question-number\">QUESTION " +
-            str(i + 1) + " OF " + str(len(QUESTIONS)) +
+            "<fieldset class=\"question-card\"><legend><span class=\"question-number\">Question " +
+            str(i + 1) + " of " + str(len(QUESTIONS)) +
             "</span><span class=\"question-title\">" + question.prompt +
             "</span></legend><div class=\"choices\">" + choices +
             "</div></fieldset>";
@@ -105,10 +105,10 @@ func render_quiz(message) {
         notice = "<p class=\"notice\" role=\"alert\">" + message + "</p>";
     }
 
-    return "<section class=\"intro\"><p class=\"eyebrow\">GREENSERVEFE KNOWLEDGE CHECK</p>" +
-        "<h1>How well do you know the tech world?</h1>" +
-        "<p>Answer 12 questions about greenServeFE, social platforms, and technology companies. Choose one answer for every question.</p>" +
-        "<div class=\"quiz-meta\"><span>12 questions</span><span>4 choices each</span><span>One point per correct answer</span></div></section>" +
+    return "<section class=\"intro\"><p class=\"eyebrow\">Multiple-choice quiz</p>" +
+        "<h1>Test your knowledge</h1>" +
+        "<p>Answer all 12 questions. Choose one answer for each question.</p>" +
+        "<div class=\"quiz-meta\"><span>12 questions</span><span>1 point per correct answer</span></div></section>" +
         notice + "<form class=\"quiz-form\" method=\"post\" action=\"/submit\">" +
         cards + "<button class=\"submit-button\" type=\"submit\">Submit answers</button></form>";
 }
@@ -117,13 +117,13 @@ func render_results(score, details) {
     define percentage = (score * 100) / len(QUESTIONS);
     define message = "Keep learning and try again.";
     if (score >= 10) {
-        message = "Excellent work — you know your tech history!";
+        message = "Excellent work!";
     } else if (score >= 7) {
-        message = "Good effort — you know quite a bit.";
+        message = "Good effort!";
     } else {
     }
 
-    return "<section class=\"result-hero\"><p class=\"eyebrow\">QUIZ COMPLETE</p>" +
+    return "<section class=\"result-hero\"><p class=\"eyebrow\">Quiz complete</p>" +
         "<h1>Your result</h1><div class=\"score\">" + str(score) + "<span> / " +
         str(len(QUESTIONS)) + "</span></div><p class=\"result-message\">" +
         message + "</p><p class=\"result-percent\">" + str(percentage) +
@@ -134,7 +134,7 @@ func render_results(score, details) {
 func home(req, res) {
     res.set("Cache-Control", "no-store");
     res.render("index.html", {
-        title: "greenServeFE | Multiple-choice quiz",
+        title: "Multiple-choice quiz",
         content: render_quiz("")
     });
 }
@@ -143,7 +143,7 @@ func submit(req, res) {
     if (type(req.form) != "object") {
         res.status(400);
         res.render("index.html", {
-            title: "greenServeFE | Multiple-choice quiz",
+            title: "Multiple-choice quiz",
             content: render_quiz("Please submit your answers using the quiz form.")
         });
         return;
@@ -163,7 +163,7 @@ func submit(req, res) {
             res.status(400);
             res.set("Cache-Control", "no-store");
             res.render("index.html", {
-                title: "greenServeFE | Multiple-choice quiz",
+                title: "Multiple-choice quiz",
                 content: render_quiz("Please answer every question before submitting.")
             });
             return;
@@ -182,7 +182,7 @@ func submit(req, res) {
             details = details +
                 "<article class=\"review-card incorrect\"><h3>" +
                 str(i + 1) + ". " + question.prompt +
-                "</h3><p class=\"review-status\">Not quite</p><p>Your answer: " +
+                "</h3><p class=\"review-status\">Incorrect</p><p>Your answer: " +
                 question.options[selected_index] + "</p><p>Correct answer: <strong>" +
                 question.options[question.answer] + "</strong></p><p class=\"explanation\">" +
                 question.note + "</p></article>";
@@ -191,7 +191,7 @@ func submit(req, res) {
 
     res.set("Cache-Control", "no-store");
     res.render("index.html", {
-        title: "greenServeFE | Quiz results",
+        title: "Quiz results",
         content: render_results(score, details)
     });
 }
@@ -199,7 +199,7 @@ func submit(req, res) {
 func health(req, res) {
     res.json({
         ok: true,
-        application: "greenServeFE Multiple Choice Quiz",
+        application: "Multiple Choice Quiz",
         runtime: "greenServeFE VM",
         question_count: len(QUESTIONS)
     });
@@ -208,7 +208,7 @@ func health(req, res) {
 func not_found(req, res) {
     res.status(404);
     res.render("index.html", {
-        title: "Page not found | greenServeFE Quiz",
+        title: "Page not found",
         content: "<section class=\"intro\"><p class=\"eyebrow\">404</p><h1>Page not found</h1><a class=\"submit-button retry\" href=\"/\">Back to quiz</a></section>"
     });
 }
@@ -218,7 +218,7 @@ server.post("/submit", submit);
 server.get("/api/health", health);
 server.get("/*", not_found);
 
-print("greenServeFE Multiple Choice Quiz listening on port 3000");
+print("Multiple Choice Quiz listening on port 3000");
 server.serve(".", 3000, {
     host: "0.0.0.0",
     static: false,
