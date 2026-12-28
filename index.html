@@ -3,64 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071b1a">
-  <meta name="description" content="A multiple-choice quiz about greenServeFE and technology companies.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="A simple multiple-choice quiz.">
   <title>{{title}}</title>
   <style>
-    :root{color-scheme:dark;--bg:#071b1a;--panel:#102a28;--panel2:#153532;--line:#28534e;--text:#eef8f5;--muted:#a7c2bb;--mint:#74e0b5;--gold:#f1ca76;--red:#ff9c91}
+    :root{color-scheme:light;--bg:#f5f6f8;--surface:#fff;--line:#d9dee7;--text:#202733;--muted:#667085;--accent:#2563eb;--accent-soft:#eff6ff;--success:#16803c;--danger:#c0392b}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#17443c 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .shell{width:min(900px,calc(100% - 32px));margin:0 auto;padding:42px 0 64px}
-    .brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:800;letter-spacing:.02em}
-    .brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--mint);color:#08221c;font-size:22px}
-    .brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em}
-    .intro,.result-hero{padding:42px 0 28px}
-    .eyebrow{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:.18em}
-    h1{max-width:760px;margin:8px 0 14px;font-size:clamp(2.2rem,6vw,4.3rem);line-height:1.05;letter-spacing:-.045em}
-    .intro>p:not(.eyebrow),.result-hero>p:not(.eyebrow){max-width:680px;color:var(--muted);font-size:17px}
-    .quiz-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-    .quiz-meta span{padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px}
-    .quiz-form{display:grid;gap:16px}
-    .question-card{min-width:0;margin:0;padding:22px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,var(--panel),#0b2422)}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .shell{width:min(820px,calc(100% - 32px));margin:0 auto;padding:38px 0 56px}
+    main{display:block}
+    .intro,.result-hero{padding:8px 0 22px}
+    .eyebrow{margin:0 0 6px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    h1{margin:0 0 10px;font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.2;font-weight:700;letter-spacing:-.025em}
+    .intro>p:not(.eyebrow),.result-hero>p:not(.eyebrow){margin:0;color:var(--muted)}
+    .quiz-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .quiz-meta span{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font-size:13px}
+    .quiz-form{display:grid;gap:14px}
+    .question-card{min-width:0;margin:0;padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
     legend{display:block;width:100%;padding:0}
-    .question-number{display:block;margin-bottom:7px;color:var(--mint);font-size:11px;font-weight:800;letter-spacing:.14em}
-    .question-title{display:block;font-size:19px;font-weight:750}
-    .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
-    .choice{display:flex;align-items:center;gap:11px;min-height:56px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#0b211f;cursor:pointer;transition:border-color .15s,background .15s}
-    .choice:hover{border-color:var(--mint);background:var(--panel2)}
-    .choice input{width:17px;height:17px;accent-color:var(--mint);flex:0 0 auto}
-    .choice-letter{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#1c403a;color:var(--mint);font-size:12px;font-weight:800;flex:0 0 auto}
-    .submit-button{display:inline-flex;justify-content:center;align-items:center;min-height:52px;padding:12px 22px;border:0;border-radius:12px;background:var(--mint);color:#08221c;font:inherit;font-weight:850;text-decoration:none;cursor:pointer}
-    .submit-button:hover{filter:brightness(1.06)}
-    .retry{width:max-content;margin-top:12px}
-    .notice{padding:13px 16px;border:1px solid #9a574d;border-radius:12px;background:#3a211f;color:#ffd2cc}
-    .score{margin:18px 0 0;color:var(--mint);font-size:clamp(4rem,12vw,7rem);font-weight:900;line-height:1}
+    .question-number{display:block;margin-bottom:5px;color:var(--muted);font-size:12px;font-weight:650}
+    .question-title{display:block;font-size:17px;font-weight:650}
+    .choices{display:grid;gap:8px;margin-top:14px}
+    .choice{display:flex;align-items:center;gap:10px;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;transition:border-color .12s,background .12s}
+    .choice:hover{border-color:#9bb8f5;background:#f8faff}
+    .choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+    .choice input{width:16px;height:16px;margin:0;accent-color:var(--accent);flex:0 0 auto}
+    .choice-letter{display:none}
+    .submit-button{display:inline-flex;justify-content:center;align-items:center;width:max-content;min-height:44px;padding:10px 20px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;font-weight:650;text-decoration:none;cursor:pointer}
+    .submit-button:hover{background:#1d4ed8}
+    .retry{margin-top:14px}
+    .notice{padding:11px 14px;border:1px solid #e5b7b3;border-radius:6px;background:#fff7f6;color:#9f2d24}
+    .score{margin:16px 0;color:var(--text);font-size:clamp(3.5rem,10vw,5rem);font-weight:750;line-height:1}
     .score span{color:var(--muted);font-size:.42em}
-    .result-message{font-size:20px!important;color:var(--text)!important}
-    .result-percent{color:var(--gold)!important;font-weight:800}
-    .review{margin-top:20px}
-    .review h2{font-size:25px}
-    .review-card{margin:12px 0;padding:18px;border:1px solid var(--line);border-left:4px solid var(--mint);border-radius:14px;background:var(--panel)}
-    .review-card.incorrect{border-left-color:var(--red)}
-    .review-card h3{margin:0 0 8px;font-size:17px}
+    .result-message{margin:0 0 8px!important;color:var(--text)!important;font-size:18px}
+    .result-percent{color:var(--muted)!important;font-weight:650}
+    .review{margin-top:24px}
+    .review h2{font-size:21px}
+    .review-card{margin:10px 0;padding:16px;border:1px solid var(--line);border-left:3px solid var(--success);border-radius:7px;background:var(--surface)}
+    .review-card.incorrect{border-left-color:var(--danger)}
+    .review-card h3{margin:0 0 7px;font-size:16px}
     .review-card p{margin:5px 0}
-    .review-status{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--mint)}
-    .incorrect .review-status{color:var(--red)}
+    .review-status{font-size:12px;font-weight:700;color:var(--success)}
+    .incorrect .review-status{color:var(--danger)}
     .explanation{color:var(--muted);font-size:14px}
-    footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
-    @media(max-width:620px){.shell{padding-top:24px}.intro{padding-top:34px}.question-card{padding:17px}.choices{grid-template-columns:1fr}.question-title{font-size:17px}}
+    @media(max-width:600px){.shell{padding-top:24px}.question-card{padding:16px}.question-title{font-size:16px}}
   </style>
 </head>
 <body>
   <div class="shell">
-    <a class="brand" href="/" aria-label="greenServeFE quiz home">
-      <span class="brand-mark">g</span>
-      <span>greenServeFE<small>KNOWLEDGE QUIZ</small></span>
-    </a>
     <main>
       {{content}}
     </main>
-    <footer>Questions, answer validation, scoring, and results are processed by the greenServeFE VM.</footer>
   </div>
 </body>
 </html>
