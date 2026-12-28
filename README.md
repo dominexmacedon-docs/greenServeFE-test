@@ -27,7 +27,6 @@ Each question has four choices and one correct answer. The quiz awards one point
 | `index.html` | Presentation template only. It provides the document shell, styles, and placeholders populated by GSVE. It contains no quiz logic or browser-side JavaScript. |
 | `Dockerfile` | Installs the greenServeFE runtime and the native `server` module, then copies the app into the container |
 | `start.sh` | Starts `multiple_choice.gsve` with the greenServeFE VM |
-| `.github/workflows/docker-build.yml` | Builds the Docker image and tests the running quiz, successful scoring, and incomplete-submission rejection |
 
 The backend uses the documented greenServeFE syntax and native server module. Form submissions use the server's parsed `req.form` object. Every answer is validated on the server against the allowed choice values before scoring. The answer key is never sent to the browser before submission.
 
@@ -48,9 +47,7 @@ Open http://localhost:3000.
 
 ## Runtime requirements
 
-The container installs the greenServeFE runtime and native `server` module. The application listens on port 3000 and binds to `0.0.0.0`.
-
-The GitHub Actions workflow builds the same Dockerfile used for deployment and checks the quiz page, health endpoint, all-correct submission, and incomplete-submission validation. A successful GitHub Actions run is the build/runtime verification signal.
+The container installs the publicly available greenServeFE runtime and native `server` module. No GitHub token or private release credential is required. The application listens on port 3000 and binds to `0.0.0.0`.
 
 ## Language and VM references
 
