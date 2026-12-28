@@ -76,6 +76,12 @@ define QUESTIONS = [
         options: ["Tim Berners-Lee", "Linus Torvalds", "Guido van Rossum", "Brendan Eich"],
         answer: 1,
         note: "Linus Torvalds created Git."
+    },
+    {
+        prompt: "Who is the son of Olympias?",
+        options: ["Alexander the Great", "Ptolemy I Soter", "Philip II of Macedon", "Aristotle"],
+        answer: 0,
+        note: "Alexander the Great was the son of Olympias and Philip II of Macedon."
     }
 ];
 
@@ -107,8 +113,8 @@ func render_quiz(message) {
 
     return "<section class=\"intro\"><p class=\"eyebrow\">Multiple-choice quiz</p>" +
         "<h1>Test your knowledge</h1>" +
-        "<p>Answer all 12 questions. Choose one answer for each question.</p>" +
-        "<div class=\"quiz-meta\"><span>12 questions</span><span>1 point per correct answer</span></div></section>" +
+        "<p>Answer all 13 questions. Choose one answer for each question.</p>" +
+        "<div class=\"quiz-meta\"><span>13 questions</span><span>1 point per correct answer</span></div></section>" +
         notice + "<form class=\"quiz-form\" method=\"post\" action=\"/submit\">" +
         cards + "<button class=\"submit-button\" type=\"submit\">Submit answers</button></form>";
 }
