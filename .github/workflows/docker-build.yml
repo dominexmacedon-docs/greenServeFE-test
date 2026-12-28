@@ -1,4 +1,4 @@
-name: Build and verify greenServeFE release browser
+name: Build and verify greenServeFE multiple-choice quiz
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   docker-build:
-    name: Build production image and test release browser
+    name: Build image and test quiz routes
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -20,28 +20,24 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Build production Docker image
-        run: docker build --pull --secret id=github_token,env=GITHUB_TOKEN -t greenservefe-release-browser .
+      - name: Build production image
+        run: docker build --pull --secret id=github_token,env=GITHUB_TOKEN -t greenservefe-multiple-choice .
 
-      - name: Test the running release browser
+      - name: Test the running quiz
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name greenservefe-release-browser \
-            -e GITHUB_TOKEN \
-            -p 3000:3000 \
-            greenservefe-release-browser
+          docker run -d --name greenservefe-multiple-choice -p 3000:3000 greenservefe-multiple-choice
 
           cleanup() {
-            docker logs greenservefe-release-browser || true
-            docker rm -f greenservefe-release-browser >/dev/null 2>&1 || true
+            docker logs greenservefe-multiple-choice || true
+            docker rm -f greenservefe-multiple-choice >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
           ready=0
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error \
-              http://127.0.0.1:3000/ -o /tmp/greenservefe-releases.html; then
+            if curl --fail --silent --show-error http://127.0.0.1:3000/ -o /tmp/quiz.html; then
               ready=1
               break
             fi
@@ -49,40 +45,31 @@ jobs:
           done
           test "$ready" = "1"
 
-          # Run language, native-module, and GitHub API tests in the
-          # already-built container, not during docker build.
-          docker exec greenservefe-release-browser greenServeFE vm-test.gsve \
-            | tee /tmp/greenservefe-vm-test.log
-          grep -q "GREEN_SERVE_FE_VM_TEST_PASS" /tmp/greenservefe-vm-test.log
-
-          docker exec greenservefe-release-browser greenServeFE server-module-test.gsve \
-            | tee /tmp/greenservefe-server-module-test.log
-          grep -q "GREEN_SERVE_FE_SERVER_MODULE_TEST_PASS" /tmp/greenservefe-server-module-test.log
-
-          docker exec greenservefe-release-browser greenServeFE github-releases-test.gsve \
-            | tee /tmp/greenservefe-github-api-test.log
-          grep -q "GREEN_SERVE_FE_GITHUB_RELEASE_API_TEST_PASS" /tmp/greenservefe-github-api-test.log
-
-          grep -q 'greenServeFE Releases' /tmp/greenservefe-releases.html
-          grep -q 'Available releases' /tmp/greenservefe-releases.html
-          if grep -q '<script' /tmp/greenservefe-releases.html; then
-            echo 'Unexpected browser-side script in GSVE-rendered page' >&2
+          grep -q 'greenServeFE | Multiple-choice quiz' /tmp/quiz.html
+          grep -q 'Who developed greenServeFE?' /tmp/quiz.html
+          grep -q 'Dominex Macedon' /tmp/quiz.html
+          grep -q 'Who created the Java programming language?' /tmp/quiz.html
+          if grep -q '<script' /tmp/quiz.html; then
+            echo 'The quiz template must not contain browser-side application logic' >&2
             exit 1
           fi
-          grep -q 'method="get"' /tmp/greenservefe-releases.html
 
           curl --fail --silent --show-error http://127.0.0.1:3000/api/health \
-            | jq -e '.ok == true and .application == "greenServeFE Release Browser"'
+            | jq -e '.ok == true and .application == "greenServeFE Multiple Choice Quiz" and .question_count == 12'
 
-          curl --fail --silent --show-error http://127.0.0.1:3000/api/releases \
-            | tee /tmp/greenservefe-releases.json \
-            | jq -e '.ok == true and .repository == "dominexmacedon-docs/greenServeFE-" and (.releases | length > 0)'
+          curl --silent --show-error -o /tmp/quiz-results.html -w '%{http_code}' \
+            -X POST http://127.0.0.1:3000/submit \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data 'q0=1&q1=0&q2=1&q3=2&q4=3&q5=0&q6=1&q7=2&q8=3&q9=0&q10=2&q11=1' \
+            | grep -q '^200$'
+          grep -q '12' /tmp/quiz-results.html
+          grep -q 'Excellent work' /tmp/quiz-results.html
+          grep -q 'Answer review' /tmp/quiz-results.html
 
-          jq -e '[.releases[].assets[]? | .download_count] | length > 0' \
-            /tmp/greenservefe-releases.json
+          curl --silent --show-error -o /tmp/quiz-invalid.html -w '%{http_code}' \
+            -X POST http://127.0.0.1:3000/submit \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data 'q0=1' | grep -q '^400$'
+          grep -q 'Please answer every question' /tmp/quiz-invalid.html
 
-          docker exec greenservefe-release-browser greenServeFE server-request-test.gsve \
-            | tee /tmp/greenservefe-http-test.log
-          grep -q "GREEN_SERVE_FE_GITHUB_RELEASE_HTTP_TEST_PASS" /tmp/greenservefe-http-test.log
-
-          echo "GREEN_SERVE_FE_RELEASE_BROWSER_DEPLOYED_HTTP_TEST_PASS"
+          echo "GREEN_SERVEFE_MULTIPLE_CHOICE_DOCKER_TEST_PASS"
