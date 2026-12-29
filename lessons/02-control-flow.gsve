@@ -1,0 +1,29 @@
+# Lesson 02: conditions and iteration
+# Run from the repository root with: ./greenServeFE lessons/02-control-flow.gsve
+
+define scores = [92, 68, 77, 48, 85];
+define passed = 0;
+define failed = 0;
+
+for (i in range(len(scores))) {
+    define score = scores[i];
+    if (score >= 70) {
+        passed = passed + 1;
+        print(str(score) + " -> pass");
+    } else {
+        failed = failed + 1;
+        print(str(score) + " -> review");
+    }
+}
+
+print("Passed: " + str(passed));
+print("Needs review: " + str(failed));
+
+define countdown = 3;
+while (countdown > 0) {
+    print(countdown);
+    countdown = countdown - 1;
+}
+print("Finished");
+
+# Exercise: change the pass threshold and compare the totals.
