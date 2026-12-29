@@ -14,7 +14,7 @@ Open **`/learn`** while the server is running, or run the standalone lesson runn
 ./greenServeFE learning.gsve
 ```
 
-The learning area is made from connected GSVE source modules:
+The learning area is made from connected GSVE source modules. The default runner executes the language, VM, functions, collections, and class examples without requiring optional native utility modules:
 
 | File | Topics |
 |---|---|
@@ -39,7 +39,7 @@ catalog.render();
 
 Inside `lessons/catalog.gsve`, sibling modules are imported with paths such as `import "language.gsve";`. The VM resolves a source path relative to the importing file, then checks its supported working-directory, `./modules`, and `GREENSERVE_MODULE_PATH` locations. A source module executes in its own lexical environment and exports its top-level bindings as properties on the imported module object. `from "path.gsve" import exported_name;` imports selected exports.
 
-Each lesson exposes `html()` for the web catalog and `run()` for executable examples. The catalog exposes `render()` and `run_all()`.
+Each lesson exposes `html()` for the web catalog and `run()` for executable examples. The catalog exposes `render()`, `run_core()`, and `run_all()`. The full native-module runner is `./greenServeFE learning-all.gsve`; it requires the optional native modules used by the examples to be installed in the runtime module path.
 
 ## Routes
 
