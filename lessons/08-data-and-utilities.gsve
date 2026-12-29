@@ -4,7 +4,6 @@
 import gs_csv;
 import gs_url;
 import gs_base64;
-import gs_validate;
 
 define rows = [
     ["name", "score"],
@@ -19,6 +18,5 @@ define query = gs_url.query_encode({topic: "language", level: "beginner"});
 print(csv_text);
 print(gs_base64.decode(encoded));
 print(query);
-print("Email-like value valid: " + str(gs_validate.email("learner@example.com")));
 
 # Exercise: parse csv_text with gs_csv.parse and inspect the returned rows.
