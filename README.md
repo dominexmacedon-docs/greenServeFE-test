@@ -1,128 +1,75 @@
-# greenServeFE Multiple-choice Quiz
+# greenServeFE Multiple-choice Quiz and Learning Lab
 
-A server-rendered multiple-choice quiz built with the **greenServeFE language and bytecode VM**, developed by **Dominex Macedon**.
+A server-rendered quiz and greenServeFE language learning area built with the **greenServeFE language and bytecode VM**, developed by **Dominex Macedon**.
 
 ## Quiz
 
-The quiz contains 12 questions about greenServeFE and technology companies/platforms:
+The quiz contains 13 questions about greenServeFE and technology companies/platforms. Each question has four choices and one correct answer. The quiz awards one point per correct answer and displays a server-generated answer review.
 
-- greenServeFE — developer
-- Facebook — co-founder
-- YouTube — owner
-- TikTok — developer
-- Google and Microsoft — founders
-- Apple — co-founders
-- Amazon — founder
-- Linux — kernel creator
-- Python and Java — language creators
-- Git — original creator
+## Learning lab
 
-Each question has four choices and one correct answer. The quiz awards one point per correct answer and displays a server-generated answer review.
-
-## Architecture
-
-| File | Responsibility |
-|---|---|
-| `multiple_choice.gsve` | Owns the question bank, correct answers, HTML question generation, form validation, scoring, explanations, result rendering, health route, and HTTP routes |
-| `index.html` | Presentation template only. It provides the document shell, styles, and placeholders populated by GSVE. It contains no quiz logic or browser-side JavaScript. |
-| `Dockerfile` | Installs the greenServeFE runtime and the native `server` module, then copies the app into the container |
-| `start.sh` | Starts `multiple_choice.gsve` with the greenServeFE VM |
-
-The backend uses the documented greenServeFE syntax and native server module. Form submissions use the server's parsed `req.form` object. Every answer is validated on the server against the allowed choice values before scoring. The answer key is never sent to the browser before submission.
-
-## Run with Docker
+Open **`/learn`** while the server is running, or run the standalone lesson runner:
 
 ```bash
-docker build -t greenservefe-multiple-choice .
-docker run --rm -p 3000:3000 greenservefe-multiple-choice
+./greenServeFE learning.gsve
 ```
 
-Open http://localhost:3000.
+The learning area is made from connected GSVE source modules:
 
-## Routes
-
-- `GET /` — renders the quiz.
-- `POST /submit` — validates all 12 answers, calculates the score, and renders the answer review. Incomplete or invalid submissions receive HTTP 400.
-- `GET /api/health` — returns application health and the question count.
-
-## Runtime requirements
-
-The container installs the publicly available greenServeFE runtime and native `server` module. No GitHub token or private release credential is required. The application listens on port 3000 and binds to `0.0.0.0`.
-
-## Language and VM references
-
-The implementation follows the source and reference material in [greenServeFE-build](https://github.com/dominexmacedon-docs/greenServeFE-build), including the language quick reference, built-ins, bytecode VM, native module interface, and server/template APIs.
-
-
-## GSVE learning lab
-
-The `lessons/` directory contains standalone, runnable learning programs. They are educational examples and do not participate in the quiz server's startup path.
-
-| Lesson | Topics |
+| File | Topics |
 |---|---|
-| `lessons/01-language.gsve` | Values, variables, primitive types, arrays, and expressions |
-| `lessons/02-control-flow.gsve` | Conditions, `for`, `while`, and branching |
-| `lessons/03-functions.gsve` | Parameters, return values, conditionals, and recursion |
-| `lessons/04-collections.gsve` | Arrays, objects, indexing, mutation, cloning, and keys |
-| `lessons/05-native-modules.gsve` | Native imports: strings, JSON, math, and paths |
-| `lessons/06-web-and-server.gsve` | Native server module and request/response route handlers |
-| `lessons/07-runtime-tools.gsve` | Runtime type and collection helpers; VM inspection flags |
-| `lessons/08-data-and-utilities.gsve` | CSV, URL query, and Base64 utility modules |
+| `learning.gsve` | Command-line entry point; imports the course catalog |
+| `lessons/catalog.gsve` | Imports all lesson modules; renders the learning page; runs all examples |
+| `lessons/language.gsve` | Values, variables, operators, statements, and types |
+| `lessons/control_flow.gsve` | Conditions, loops, iterators, break, and continue |
+| `lessons/functions.gsve` | Functions, recursion, first-class functions, and closures |
+| `lessons/collections.gsve` | Arrays, objects, nested updates, cloning, and merging |
+| `lessons/classes.gsve` | Class descriptors, fields, methods, inheritance, and `instanceof` |
+| `lessons/modules.gsve` | Native imports and source-file imports |
+| `lessons/vm.gsve` | AST-to-bytecode pipeline, code objects, frames, environments, tracing, and profiling |
+| `lessons/web.gsve` | Native server routes, request/response handling, and HTML construction |
+| `lessons/utilities.gsve` | CSV, URL, Base64, time, path, and other native APIs |
 
-### Running a lesson
-
-Use the same greenServeFE executable already installed for the project. From the repository root, for example:
-
-```bash
-./greenServeFE lessons/01-language.gsve
-./greenServeFE lessons/02-control-flow.gsve
-./greenServeFE lessons/03-functions.gsve
-```
-
-Run each lesson separately. The server lesson registers routes and is not intended to run on the same port as the quiz server.
-
-### Important import compatibility note
-
-The build reference currently documents `import` and `from` imports for runtime-provided/native modules. It does not document importing arbitrary sibling `.gsve` source files. Accordingly, each lesson is currently a standalone program and imports only built-in modules. No unsupported source-file import syntax has been added, and the runtime/build repository has not been changed.
-
-### Topics to explore next
-
-The reference runtime also describes lexical environments and closures, class descriptors and inheritance, bytecode instructions and frames, disassembly/tracing/profiling, HTML construction, and the `gs_brain` APIs. These are useful areas for deeper study; examples should be added only when their exact syntax and module calls are confirmed against the runtime reference.
-
-
-## greenServeFE learning lab
-
-The quiz now also serves a language and runtime learning area at **`/learn`**. The lessons are separate GSVE source modules, connected with the VM's supported script-import feature.
-
-### Source-module layout
-
-- `learning.gsve` — standalone command-line lesson runner.
-- `lessons/catalog.gsve` — imports all lesson modules and assembles the learning page.
-- `lessons/language.gsve` — values, variables, operators, and statements.
-- `lessons/control_flow.gsve` — conditions, loops, iterators, break, and continue.
-- `lessons/functions.gsve` — functions, recursion, and closures.
-- `lessons/collections.gsve` — arrays, objects, nested updates, cloning, and merging.
-- `lessons/classes.gsve` — class descriptors, fields, methods, inheritance, and `instanceof`.
-- `lessons/modules.gsve` — native imports and source-file imports.
-- `lessons/vm.gsve` — AST-to-bytecode execution, frames, environments, and VM inspection flags.
-- `lessons/web.gsve` — server routes, request/response handling, and HTML construction.
-- `lessons/utilities.gsve` — concrete native utility module APIs.
-
-### How the source imports connect
-
-The VM supports both native module imports and explicit `.gsve` source imports. For example:
+The catalog uses the VM's actual source import mechanism. For example:
 
 ```gsve
 import "lessons/catalog.gsve";
 catalog.render();
 ```
 
-Within `lessons/catalog.gsve`, sibling files are imported by relative path, such as `import "language.gsve";`. The imported module is exposed under its basename (here, `language`) and its top-level bindings are exported as module properties. Selected exports can also be imported with `from "path/to/file.gsve" import function_name;`.
+Inside `lessons/catalog.gsve`, sibling modules are imported with paths such as `import "language.gsve";`. The VM resolves a source path relative to the importing file, then checks its supported working-directory, `./modules`, and `GREENSERVE_MODULE_PATH` locations. A source module executes in its own lexical environment and exports its top-level bindings as properties on the imported module object. `from "path.gsve" import exported_name;` imports selected exports.
 
-### Run the standalone examples
+Each lesson exposes `html()` for the web catalog and `run()` for executable examples. The catalog exposes `render()` and `run_all()`.
+
+## Routes
+
+- `GET /` — renders the quiz.
+- `POST /submit` — validates all 13 answers, calculates the score, and renders the answer review.
+- `GET /learn` — renders the connected GSVE learning lab.
+- `GET /api/health` — returns application health and question count.
+
+## Architecture
+
+| File | Responsibility |
+|---|---|
+| `multiple_choice.gsve` | Quiz logic and HTTP routes; imports the learning catalog |
+| `index.html` | Presentation template only |
+| `lessons/*.gsve` | Separate, interconnected learning modules |
+| `learning.gsve` | Standalone lesson runner |
+| `Dockerfile` | Existing runtime and native server module installation |
+| `start.sh` | Existing application startup command |
+
+## Run with Docker
+
+The existing installation and startup process is unchanged:
 
 ```bash
-./greenServeFE learning.gsve
+docker build -t greenservefe-multiple-choice .
+docker run --rm -p 3000:3000 greenservefe-multiple-choice
 ```
 
-The learning route is served by the existing quiz server at `/learn`. Existing quiz routes, Docker setup, installation, and startup instructions remain in place.
+Open http://localhost:3000. The application continues to listen on port 3000 and bind to `0.0.0.0`.
+
+## Runtime and compatibility
+
+The lesson examples were authored against the greenServeFE lexer, parser, compiler, bytecode, VM, and native module source implementations. No language or runtime code was changed in `greenServeFE-build`. No build scripts, installation steps, Docker configuration, or startup scripts in this test repository were changed.
