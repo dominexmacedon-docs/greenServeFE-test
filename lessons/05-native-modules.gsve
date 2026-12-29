@@ -1,0 +1,21 @@
+# Lesson 05: native modules
+# These imports refer to runtime-provided modules, not sibling source files.
+# Run from the repository root with: ./greenServeFE lessons/05-native-modules.gsve
+
+import gs_string;
+import gs_json;
+import gs_math;
+import gs_path;
+
+define raw_text = "  GreenServeFE Learning  ";
+define clean_text = gs_string.trim(raw_text);
+define upper_text = gs_string.upper(clean_text);
+define payload = {language: "GSVE", topic: "native modules", ready: true};
+
+print(clean_text);
+print(upper_text);
+print(gs_json.stringify(payload));
+print(gs_path.extension("lessons/example.gsve"));
+print("Square root of 81: " + str(gs_math.sqrt(81)));
+
+# Exercise: use gs_string.lower and gs_string.contains on your own text.
