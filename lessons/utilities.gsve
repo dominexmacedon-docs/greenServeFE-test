@@ -1,0 +1,25 @@
+# Utility native modules, with real exported function names from the module sources.
+func title() { return "Utility modules"; }
+func html() {
+    return "<section class=\"lesson-card\"><p class=\"eyebrow\">09 · Native APIs</p><h2>Utility module examples</h2><p>Native modules are shared libraries loaded by the VM. The source modules expose concrete functions, for example:</p><ul><li>gs_csv: parse, stringify</li><li>gs_url: encode, decode, query_encode, query_decode</li><li>gs_base64: encode, decode</li><li>gs_time: now, format, utc</li><li>gs_path: join, basename, dirname, extension</li><li>gs_file: exists, read_text, write_text, append_text, size</li><li>gs_validate: email, integer, numeric, nonempty</li></ul><pre><code>import gs_csv;
+import gs_url;
+import gs_base64;
+
+define rows = [[\"name\", \"score\"], [\"Ada\", \"98\"]];
+define csv = gs_csv.stringify(rows);
+print(csv);
+print(gs_url.query_encode(\"topic=GSVE learning\"));
+print(gs_base64.decode(gs_base64.encode(\"hello\")));</code></pre><p>gs_random and gs_uuid are not cryptographic sources of randomness. gs_hash provides non-cryptographic FNV-1a and DJB2 hashes.</p></section>";
+}
+func run() {
+    import gs_csv;
+    import gs_url;
+    import gs_base64;
+    import gs_time;
+    define rows = [["name", "score"], ["Ada", "98"]];
+    define csv = gs_csv.stringify(rows);
+    print(csv);
+    print(gs_url.query_encode("topic=GSVE learning"));
+    print(gs_base64.decode(gs_base64.encode("hello")));
+    print("UTC:", gs_time.utc(gs_time.now()));
+}
