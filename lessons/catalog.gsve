@@ -1,0 +1,38 @@
+# Learning catalog. All lesson files are imported as real GSVE source modules.
+import "language.gsve";
+import "control_flow.gsve";
+import "functions.gsve";
+import "collections.gsve";
+import "classes.gsve";
+import "modules.gsve";
+import "vm.gsve";
+import "web.gsve";
+import "utilities.gsve";
+
+func render() {
+    return "<main class=\"learning-page\"><section class=\"intro\"><p class=\"eyebrow\">greenServeFE · learning lab</p><h1>Language, VM and modules</h1><p>A source-led tour of the language and runtime. Each lesson is a separate GSVE module imported by this catalog.</p><p><a href=\"/\">Return to the quiz</a></p></section>" +
+        language.html() + control_flow.html() + functions.html() +
+        collections.html() + classes.html() + modules.html() +
+        vm.html() + web.html() + utilities.html() +
+        "<section class=\"lesson-card\"><h2>Run the examples</h2><p>Use the lesson runner to execute each module's run() function in sequence.</p><pre><code>./greenServeFE learning.gsve</code></pre></section></main>";
+}
+func run_all() {
+    print("== Language ==");
+    language.run();
+    print("== Control flow ==");
+    control_flow.run();
+    print("== Functions ==");
+    functions.run();
+    print("== Collections ==");
+    collections.run();
+    print("== Classes ==");
+    classes.run();
+    print("== Native modules ==");
+    modules.run();
+    print("== VM ==");
+    vm.run();
+    print("== Web ==");
+    web.run();
+    print("== Utilities ==");
+    utilities.run();
+}
