@@ -3,6 +3,7 @@
 # The HTML file is a presentation template only.
 
 import server;
+import "lessons/catalog.gsve";
 
 define QUESTIONS = [
     {
@@ -202,6 +203,14 @@ func submit(req, res) {
     });
 }
 
+func learning(req, res) {
+    res.set("Cache-Control", "no-store");
+    res.render("index.html", {
+        title: "greenServeFE Learning Lab",
+        content: catalog.render()
+    });
+}
+
 func health(req, res) {
     res.json({
         ok: true,
@@ -222,6 +231,7 @@ func not_found(req, res) {
 server.get("/", home);
 server.post("/submit", submit);
 server.get("/api/health", health);
+server.get("/learn", learning);
 server.get("/*", not_found);
 
 print("Multiple Choice Quiz listening on port 3000");
