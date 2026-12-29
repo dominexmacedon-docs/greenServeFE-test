@@ -1,0 +1,26 @@
+# Lesson 01: language foundations
+# Run from the repository root with: ./greenServeFE language/01-language.gsve
+
+define language_name = "greenServeFE";
+define major_version = 1;
+define is_interpreted = true;
+define topics = ["values", "variables", "expressions", "types"];
+
+print("Language: " + language_name);
+print("Major version: " + str(major_version));
+print("Interpreted: " + str(is_interpreted));
+print("Topics: " + str(topics));
+
+define count = 7;
+define price = 12.5;
+define greeting = "Hello, GSVE";
+define enabled = true;
+define missing = null;
+
+print(type(count));
+print(type(price));
+print(type(greeting));
+print(type(enabled));
+print(type(missing));
+
+# Exercise: change count and price, then print count * price.
