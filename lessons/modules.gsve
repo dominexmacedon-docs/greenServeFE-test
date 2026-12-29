@@ -18,6 +18,6 @@ func run() {
     define payload = {language: "GSVE", ready: true};
     print(gs_string.upper("module import works"));
     print(gs_json.stringify(payload));
-    print("sqrt(81):", gs_math.sqrt(81));
+    print("clamp(120, 0, 100):", clamp(120, 0, 100));
     print("extension:", gs_path.extension("lessons/example.gsve"));
 }
