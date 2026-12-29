@@ -1,0 +1,31 @@
+# Functions, recursion, first-class functions, and captured lexical scopes.
+func title() { return "Functions and closures"; }
+func html() {
+    return "<section class=\"lesson-card\"><p class=\"eyebrow\">03 · Functions</p><h2>Functions, recursion and closures</h2><p>Functions are declared with func, accept positional parameters, return values with return, and can be passed around as values. Nested functions capture their defining lexical environment.</p><pre><code>func make_counter(start) {
+    define count = start;
+    func next() {
+        count = count + 1;
+        return count;
+    }
+    return next;
+}
+define counter = make_counter(10);
+print(counter(), counter());</code></pre><p>Recursion is supported. Missing positional arguments are initialized to null by the VM.</p></section>";
+}
+func run() {
+    func factorial(n) {
+        if (n <= 1) { return 1; }
+        return n * factorial(n - 1);
+    }
+    func make_counter(start) {
+        define count = start;
+        func next() {
+            count = count + 1;
+            return count;
+        }
+        return next;
+    }
+    define counter = make_counter(10);
+    print("5! =", factorial(5));
+    print("Closure:", counter(), counter());
+}
