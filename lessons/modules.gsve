@@ -1,0 +1,23 @@
+# Native module loading and script-module loading.
+func title() { return "Modules and imports"; }
+func html() {
+    return "<section class=\"lesson-card\"><p class=\"eyebrow\">06 · Modules</p><h2>Native and GSVE modules</h2><p>Use import module_name; for native modules, or import \"relative/path.gsve\"; for source modules. A source module executes in its own environment and exports its top-level bindings as an object. Import paths are resolved beside the importing file, then from the working directory, ./modules, and GREENSERVE_MODULE_PATH.</p><pre><code>import \"helpers/text.gsve\";
+define result = text_tools.slugify(\"Hello World\");
+
+from \"helpers/math.gsve\" import clamp;
+print(clamp(120, 0, 100));
+
+import gs_string;
+print(gs_string.upper(\"hello\"));</code></pre><p>Imported script modules are cached by resolved path within the VM. import binds the module using its basename; from-import binds selected exported names.</p></section>";
+}
+func run() {
+    import gs_string;
+    import gs_json;
+    import gs_math;
+    import gs_path;
+    define payload = {language: "GSVE", ready: true};
+    print(gs_string.upper("module import works"));
+    print(gs_json.stringify(payload));
+    print("sqrt(81):", gs_math.sqrt(81));
+    print("extension:", gs_path.extension("lessons/example.gsve"));
+}
