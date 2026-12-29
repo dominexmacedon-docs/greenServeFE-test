@@ -1,10 +1,10 @@
-# VM model, bytecode, call frames, lexical environments, tracing and profiling.
+# VM model, bytecode operations, call frames, lexical environments, memory, and tooling.
 func title() { return "Virtual machine"; }
 func html() {
-    return "<section class=\"lesson-card\"><p class=\"eyebrow\">07 · VM internals</p><h2>How the VM executes GSVE</h2><p>The lexer emits tokens; the parser builds an AST; the compiler emits a GSCode object containing instructions, constants, names, and child function code. The VM executes instructions with an operand stack and call frames.</p><p>Each frame tracks its code object, instruction pointer, operand-stack base, and lexical environment. Function values retain a closure environment, allowing nested functions to access captured bindings.</p><pre><code>./greenServeFE program.gsve
+    return "<section class=\"lesson-card\"><p class=\"eyebrow\">07 · VM internals</p><h2>How the VM executes GSVE</h2><p>The pipeline is source text → lexer tokens → parser AST → compiler → GSCode bytecode → VM execution. A GSCode object owns its instruction stream, constants, name table, and child code objects for nested functions. Each instruction stores an opcode, an integer operand, and a source line.</p><p>The VM uses an operand stack and call-frame stack. A frame tracks its code object, instruction pointer, stack base, and lexical environment. Function values retain their code and closure environment, which is why nested functions can read and update captured variables after the outer function returns.</p><p>Opcode families cover constants and names, arithmetic and comparisons, short-circuit logical branches, jumps, function calls/returns, array and object construction, index/member access and mutation, function creation, imports, iteration, and halt.</p><p>Runtime values include null, number, boolean, string, array, object, language function, native function, and iterator. Reference-counted values are retained/released; the runtime also tracks container references and periodically collects cycles.</p><pre><code>./greenServeFE program.gsve
 ./greenServeFE --dump program.gsve
 ./greenServeFE --trace program.gsve
-./greenServeFE --profile program.gsve</code></pre><p>--dump disassembles bytecode; --trace prints instruction execution; --profile reports runtime profiling information. These are executable command-line modes, not GSVE language statements.</p></section>";
+./greenServeFE --profile program.gsve</code></pre><p>--dump disassembles bytecode; --trace prints instruction execution; --profile reports instruction and function profiling. These are executable command-line modes, not GSVE statements.</p></section>";
 }
 func run() {
     define values = [2, 4, 6];
