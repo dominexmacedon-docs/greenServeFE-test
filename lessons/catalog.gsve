@@ -16,7 +16,7 @@ func render() {
         vm.html() + web.html() + utilities.html() +
         "<section class=\"lesson-card\"><h2>Run the examples</h2><p>Use the lesson runner to execute each module's run() function in sequence.</p><pre><code>./greenServeFE learning.gsve</code></pre></section></main>";
 }
-func run_all() {
+func run_core() {
     print("== Language ==");
     language.run();
     print("== Control flow ==");
@@ -27,12 +27,15 @@ func run_all() {
     collections.run();
     print("== Classes ==");
     classes.run();
-    print("== Native modules ==");
-    modules.run();
     print("== VM ==");
     vm.run();
-    print("== Web ==");
+}
+func run_all() {
+    run_core();
+    print("== Native module imports ==");
+    modules.run();
+    print("== Web module ==");
     web.run();
-    print("== Utilities ==");
+    print("== Utility modules ==");
     utilities.run();
 }
