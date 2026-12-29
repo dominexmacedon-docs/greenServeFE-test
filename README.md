@@ -88,3 +88,41 @@ The build reference currently documents `import` and `from` imports for runtime-
 ### Topics to explore next
 
 The reference runtime also describes lexical environments and closures, class descriptors and inheritance, bytecode instructions and frames, disassembly/tracing/profiling, HTML construction, and the `gs_brain` APIs. These are useful areas for deeper study; examples should be added only when their exact syntax and module calls are confirmed against the runtime reference.
+
+
+## greenServeFE learning lab
+
+The quiz now also serves a language and runtime learning area at **`/learn`**. The lessons are separate GSVE source modules, connected with the VM's supported script-import feature.
+
+### Source-module layout
+
+- `learning.gsve` — standalone command-line lesson runner.
+- `lessons/catalog.gsve` — imports all lesson modules and assembles the learning page.
+- `lessons/language.gsve` — values, variables, operators, and statements.
+- `lessons/control_flow.gsve` — conditions, loops, iterators, break, and continue.
+- `lessons/functions.gsve` — functions, recursion, and closures.
+- `lessons/collections.gsve` — arrays, objects, nested updates, cloning, and merging.
+- `lessons/classes.gsve` — class descriptors, fields, methods, inheritance, and `instanceof`.
+- `lessons/modules.gsve` — native imports and source-file imports.
+- `lessons/vm.gsve` — AST-to-bytecode execution, frames, environments, and VM inspection flags.
+- `lessons/web.gsve` — server routes, request/response handling, and HTML construction.
+- `lessons/utilities.gsve` — concrete native utility module APIs.
+
+### How the source imports connect
+
+The VM supports both native module imports and explicit `.gsve` source imports. For example:
+
+```gsve
+import "lessons/catalog.gsve";
+catalog.render();
+```
+
+Within `lessons/catalog.gsve`, sibling files are imported by relative path, such as `import "language.gsve";`. The imported module is exposed under its basename (here, `language`) and its top-level bindings are exported as module properties. Selected exports can also be imported with `from "path/to/file.gsve" import function_name;`.
+
+### Run the standalone examples
+
+```bash
+./greenServeFE learning.gsve
+```
+
+The learning route is served by the existing quiz server at `/learn`. Existing quiz routes, Docker setup, installation, and startup instructions remain in place.
