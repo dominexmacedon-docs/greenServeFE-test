@@ -115,6 +115,7 @@ func render_quiz(message) {
     return "<section class=\"intro\"><p class=\"eyebrow\">Multiple-choice quiz</p>" +
         "<h1>Test your knowledge</h1>" +
         "<p>Answer all 13 questions. Choose one answer for each question.</p>" +
+        "<p><a href=\"/learn\">Explore the greenServeFE language and VM learning lab</a></p>" +
         "<div class=\"quiz-meta\"><span>13 questions</span><span>1 point per correct answer</span></div></section>" +
         notice + "<form class=\"quiz-form\" method=\"post\" action=\"/submit\">" +
         cards + "<button class=\"submit-button\" type=\"submit\">Submit answers</button></form>";
