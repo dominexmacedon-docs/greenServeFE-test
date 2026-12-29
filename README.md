@@ -52,3 +52,39 @@ The container installs the publicly available greenServeFE runtime and native `s
 ## Language and VM references
 
 The implementation follows the source and reference material in [greenServeFE-build](https://github.com/dominexmacedon-docs/greenServeFE-build), including the language quick reference, built-ins, bytecode VM, native module interface, and server/template APIs.
+
+
+## GSVE learning lab
+
+The `lessons/` directory contains standalone, runnable learning programs. They are educational examples and do not participate in the quiz server's startup path.
+
+| Lesson | Topics |
+|---|---|
+| `lessons/01-language.gsve` | Values, variables, primitive types, arrays, and expressions |
+| `lessons/02-control-flow.gsve` | Conditions, `for`, `while`, and branching |
+| `lessons/03-functions.gsve` | Parameters, return values, conditionals, and recursion |
+| `lessons/04-collections.gsve` | Arrays, objects, indexing, mutation, cloning, and keys |
+| `lessons/05-native-modules.gsve` | Native imports: strings, JSON, math, and paths |
+| `lessons/06-web-and-server.gsve` | Native server module and request/response route handlers |
+| `lessons/07-runtime-tools.gsve` | Runtime type and collection helpers; VM inspection flags |
+| `lessons/08-data-and-utilities.gsve` | CSV, URL query, and Base64 utility modules |
+
+### Running a lesson
+
+Use the same greenServeFE executable already installed for the project. From the repository root, for example:
+
+```bash
+./greenServeFE lessons/01-language.gsve
+./greenServeFE lessons/02-control-flow.gsve
+./greenServeFE lessons/03-functions.gsve
+```
+
+Run each lesson separately. The server lesson registers routes and is not intended to run on the same port as the quiz server.
+
+### Important import compatibility note
+
+The build reference currently documents `import` and `from` imports for runtime-provided/native modules. It does not document importing arbitrary sibling `.gsve` source files. Accordingly, each lesson is currently a standalone program and imports only built-in modules. No unsupported source-file import syntax has been added, and the runtime/build repository has not been changed.
+
+### Topics to explore next
+
+The reference runtime also describes lexical environments and closures, class descriptors and inheritance, bytecode instructions and frames, disassembly/tracing/profiling, HTML construction, and the `gs_brain` APIs. These are useful areas for deeper study; examples should be added only when their exact syntax and module calls are confirmed against the runtime reference.
