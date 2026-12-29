@@ -1,15 +1,15 @@
 # Lesson 07: runtime helpers and data inspection
 # Run from the repository root with: ./greenServeFE lessons/07-runtime-tools.gsve
 
-define values = [4, 8, 15, 16, 23, 42];
-define record = {name: "sample", values: values, status: "ready"};
+define samples = [4, 8, 15, 16, 23, 42];
+define record = {name: "sample", samples: samples, status: "ready"};
 
 print("Type: " + type(record));
-print("Length: " + str(len(values)));
+print("Length: " + str(len(samples)));
 print("Has status: " + str(has(record, "status")));
-print("Contains 23: " + str(contains(values, 23)));
+print("Contains 23: " + str(contains(samples, 23)));
 print("Keys: " + str(keys(record)));
-print("Values: " + str(values(record)));
+print("Record: " + str(record));
 
 # For VM-level inspection, use the runtime's documented --dump and --trace
 # command-line options when launching a GSVE program.
