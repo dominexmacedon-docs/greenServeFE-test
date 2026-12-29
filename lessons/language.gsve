@@ -1,0 +1,18 @@
+# Language foundations: values, bindings, operators, and expressions.
+func title() { return "Language foundations"; }
+func html() {
+    return "<section class=\"lesson-card\"><p class=\"eyebrow\">01 · Language</p><h2>Language foundations</h2><p>GSVE source is tokenized, parsed into an AST, compiled to GSCode bytecode, then executed by the VM. Statements end with semicolons; blocks use braces; comments begin with #.</p><pre><code>define name = \"Ada\";
+define score = 96;
+define active = true;
+define missing = null;
+
+define passed = score &gt;= 70 &amp;&amp; active;
+print(name, type(score), passed);</code></pre><p>Values include null, numbers, booleans, strings, arrays, objects, functions, native functions, and iterators. Operators include arithmetic, comparisons, !, &amp;&amp;, and ||. Logical operators short-circuit.</p></section>";
+}
+func run() {
+    define name = "Ada";
+    define score = 96;
+    define active = true;
+    define passed = score >= 70 && active;
+    print(name, type(score), passed);
+}
