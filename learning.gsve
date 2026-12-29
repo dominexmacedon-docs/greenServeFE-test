@@ -1,3 +1,3 @@
 # Standalone learning entry point. Source imports are resolved relative to this file.
 import "lessons/catalog.gsve";
-catalog.run_all();
+catalog.run_core();
