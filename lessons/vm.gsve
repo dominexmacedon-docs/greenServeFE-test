@@ -1,0 +1,17 @@
+# VM model, bytecode, call frames, lexical environments, tracing and profiling.
+func title() { return "Virtual machine"; }
+func html() {
+    return "<section class=\"lesson-card\"><p class=\"eyebrow\">07 · VM internals</p><h2>How the VM executes GSVE</h2><p>The lexer emits tokens; the parser builds an AST; the compiler emits a GSCode object containing instructions, constants, names, and child function code. The VM executes instructions with an operand stack and call frames.</p><p>Each frame tracks its code object, instruction pointer, operand-stack base, and lexical environment. Function values retain a closure environment, allowing nested functions to access captured bindings.</p><pre><code>./greenServeFE program.gsve
+./greenServeFE --dump program.gsve
+./greenServeFE --trace program.gsve
+./greenServeFE --profile program.gsve</code></pre><p>--dump disassembles bytecode; --trace prints instruction execution; --profile reports runtime profiling information. These are executable command-line modes, not GSVE language statements.</p></section>";
+}
+func run() {
+    define values = [2, 4, 6];
+    func double(x) { return x * 2; }
+    for (i in range(len(values))) {
+        values[i] = double(values[i]);
+    }
+    print("VM sample result:", values);
+    print("Inspect with --dump, --trace, or --profile from the shell.");
+}
