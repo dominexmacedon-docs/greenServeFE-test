@@ -232,14 +232,14 @@ func huggingface_load(req, res) {
     });
 }
 
-func render_newyear(req, res, preview) {
+func render_newyear(req, res) {
     define now = gs_time.now();
     define myanmar_now = now + 23400;
     define day_number = gs_math.floor(myanmar_now / 86400);
     define target = ((day_number + 1) * 86400) - 23400;
     define remaining = target - now;
     define is_new_year_day = gs_time.format(myanmar_now, "%m-%d") == "01-01";
-    define celebrating = preview || is_new_year_day;
+    define celebrating = is_new_year_day;
 
     define countdown_content = "";
     define celebration_class = "";
@@ -281,7 +281,6 @@ func render_newyear(req, res, preview) {
             "<div class=\"unit\"><span class=\"value\">" + minute_text + "</span><small>MINUTES</small></div>" +
             "<div class=\"unit\"><span class=\"value\">" + second_text + "</span><small>SECONDS</small></div>" +
             "<div class=\"unit\"><span class=\"value\">00</span><small>MILLISECONDS</small></div></div>" +
-            "<form method=\"post\" action=\"/newyear/celebrate\"><button class=\"start\" type=\"submit\">Preview the celebration ✨</button></form>" +
             "<p class=\"hint\">Server-calculated · reload to refresh · Myanmar time (UTC+6:30)</p>";
     }
 
@@ -298,12 +297,9 @@ func render_newyear(req, res, preview) {
 }
 
 func newyear(req, res) {
-    render_newyear(req, res, false);
+    render_newyear(req, res);
 }
 
-func newyear_celebrate(req, res) {
-    render_newyear(req, res, true);
-}
 
 func health(req, res) {
     res.json({
@@ -327,7 +323,6 @@ server.post("/submit", submit);
 server.get("/api/health", health);
 server.get("/learn", learning);
 server.get("/newyear", newyear);
-server.post("/newyear/celebrate", newyear_celebrate);
 server.get("/huggingface", huggingface_home);
 server.get("/huggingface/load", huggingface_load);
 server.get("/*", not_found);
