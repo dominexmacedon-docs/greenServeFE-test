@@ -47,13 +47,17 @@ Each lesson exposes `html()` for the web catalog and `run()` for executable exam
 - `POST /submit` — validates all 13 answers, calculates the score, and renders the answer review.
 - `GET /learn` — renders the connected GSVE learning lab.
 - `GET /api/health` — returns application health and question count.
+- `GET /huggingface` — opens the Hugging Face dataset loader.
+- `GET /huggingface/load` — downloads the public JSONL file once, caches it under `data/`, and reports field presence/types by parsing each line independently.
 
 ## Architecture
 
 | File | Responsibility |
 |---|---|
 | `multiple_choice.gsve` | Quiz logic and HTTP routes; imports the learning catalog |
-| `index.html` | Presentation template only |
+| `index.html` | Quiz presentation template |
+| `huggingface.html` | Hugging Face dataset inspection page template |
+| `huggingface_dataset.gsve` | Downloads and inspects JSONL through the installed Hugging Face package; each record is parsed independently |
 | `lessons/*.gsve` | Separate, interconnected learning modules |
 | `learning.gsve` | Standalone lesson runner |
 | `Dockerfile` | Existing runtime and native server module installation |
@@ -61,7 +65,9 @@ Each lesson exposes `html()` for the web catalog and `run()` for executable exam
 
 ## Run with Docker
 
-The existing installation and startup process is unchanged:
+The Docker image installs the existing server module and the Hugging Face package with `one install huggingface`. The image build runs a small import smoke test to verify the package is available to the VM.
+
+The existing startup process remains unchanged:
 
 ```bash
 docker build -t greenservefe-multiple-choice .
