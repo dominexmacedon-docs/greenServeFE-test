@@ -22,8 +22,7 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Install the runtime and server, then explicitly install the native JSON dependency
-# before Hugging Face. This avoids relying on transitive nativeDependencies resolution.
+# Install the runtime and all native modules imported by the application.
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
@@ -38,14 +37,18 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && test -s /usr/local/lib/modules/system.so \
     && one install gs_time \
     && test -s /usr/local/lib/modules/gs_time.so \
+    && one install gs_math \
+    && test -s /usr/local/lib/modules/gs_math.so \
     && one install huggingface
 
 COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
 ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
 
-# Verify the installed Hugging Face package after the server compatibility shim is active.
-RUN printf 'import gs_json;\nprint(gs_json.parse("{\\"ok\\":true}").ok);\n' > /tmp/gs-json-install-check.gsve \
+# Verify native modules required by the app are loadable in the image.
+RUN printf 'import gs_json;\nprint(gs_json.parse("{\\\"ok\\\":true}").ok);\n' > /tmp/gs-json-install-check.gsve \
     && greenServeFE /tmp/gs-json-install-check.gsve | grep -qx 'true' \
+    && printf 'import gs_math;\nprint(gs_math.floor(1.5));\n' > /tmp/gs-math-install-check.gsve \
+    && greenServeFE /tmp/gs-math-install-check.gsve | grep -qx '1' \
     && printf 'import huggingface;\nprint(huggingface.module_info().name);\n' > /tmp/huggingface-install-check.gsve \
     && greenServeFE /tmp/huggingface-install-check.gsve | grep -qx 'huggingface'
 
