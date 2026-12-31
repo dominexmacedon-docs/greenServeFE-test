@@ -1,13 +1,11 @@
 # Read the public GreenServeFE JSONL dataset through the installed Hugging Face package.
 # Every physical line is parsed as its own JSON object. No schema cast or field rewrite occurs.
 import huggingface;
-import filesystem;
 import gs_json;
 
 define DATASET_REPO = "dominexmacedon/greenServeFE";
 define DATASET_REVISION = "main";
 define DATASET_FILE = "greenServeFE-codes.jsonl";
-define LOCAL_DATASET_PATH = "data/greenServeFE-codes.jsonl";
 
 define cached_stats = null;
 
@@ -175,25 +173,17 @@ func load_report() {
     } else {
     }
 
-    if (!filesystem.exists(LOCAL_DATASET_PATH)) {
-        print("Downloading GreenServeFE JSONL from Hugging Face...");
-        define downloaded = huggingface.dataset_download(
-            DATASET_REPO,
-            DATASET_REVISION,
-            DATASET_FILE,
-            LOCAL_DATASET_PATH
-        );
-        if (!downloaded) {
-            return "<section class=\"panel\"><h1>Dataset download failed</h1><p>Could not download the public JSONL file from Hugging Face. Check network access and the Hugging Face package installation.</p><p><a href=\"/huggingface\">Try again</a></p></section>";
-        } else {
-        }
-    } else {
-        print("Using cached Hugging Face JSONL file.");
-    }
+    # Read the raw JSONL response body directly from the Hugging Face Hub.
+    # No local file is created or read; records remain independently parsed.
+    print("Reading GreenServeFE JSONL directly from Hugging Face...");
+    define raw = huggingface.dataset_read_text(
+        DATASET_REPO,
+        DATASET_REVISION,
+        DATASET_FILE
+    );
 
-    define raw = filesystem.read_text(LOCAL_DATASET_PATH);
     if (raw == null) {
-        return "<section class=\"panel\"><h1>Dataset read failed</h1><p>The downloaded JSONL file could not be read.</p></section>";
+        return "<section class=\\"panel\\"><h1>Dataset read failed</h1><p>Hugging Face did not return the JSONL file. Check the dataset URL, repository visibility, and server network access.</p><p><a href=\\"/huggingface\\">Try again</a></p></section>";
     } else {
     }
 
