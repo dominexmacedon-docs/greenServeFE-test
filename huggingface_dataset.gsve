@@ -8,6 +8,7 @@ define DATASET_REPO = "dominexmacedon/greenServeFE";
 define DATASET_REVISION = "main";
 define DATASET_FILE = "greenServeFE-codes.jsonl";
 define MAX_PREVIEW_RECORDS = 12;
+define BATCH_SIZE = 100;
 
 define cached_result = null;
 define cached_stats = null;
@@ -137,7 +138,7 @@ func render_error_rows(parsed) {
     return rows;
 }
 
-func render_record_previews(parsed) {
+func render_record_previews(parsed, offset) {
     define output = "";
     define preview_count = len(parsed.rows);
     if (preview_count > MAX_PREVIEW_RECORDS) {
@@ -148,48 +149,62 @@ func render_record_previews(parsed) {
     for (i in range(preview_count)) {
         define json_text = gs_json.stringify(parsed.rows[i]);
         output = output + "<details class=\"record\"><summary>Record " +
-            str(i + 1) + " · " + html_escape(type(parsed.rows[i])) +
+            str(offset + i + 1) + " · " + html_escape(type(parsed.rows[i])) +
             "</summary><pre>" + html_escape(json_text) + "</pre></details>";
     }
 
     if (len(parsed.rows) > preview_count) {
         output = output + "<p class=\"note\">Showing " + str(preview_count) +
-            " of " + str(len(parsed.rows)) + " records. All records were loaded and parsed.</p>";
+            " previews from this batch.</p>";
     } else {
     }
     return output;
 }
 
-func render_stats(parsed, stats) {
+func render_stats(parsed, stats, offset, total, config, split) {
     define error_section = "";
     if (len(parsed.errors) > 0) {
         error_section = "<h2>Invalid JSONL lines</h2><ul class=\"errors\">" +
             render_error_rows(parsed) + "</ul>";
     } else {
-        error_section = "<p class=\"success\">Every non-empty JSONL line was valid JSON.</p>";
+        error_section = "<p class=\"success\">The Hugging Face dataset viewer returned structured rows for this batch.</p>";
     }
 
-    return "<section class=\"panel\"><p class=\"eyebrow\">Hugging Face dataset loaded</p>" +
+    define navigation = "<div class=\"pager\">";
+    if (offset > 0) {
+        define previous_offset = offset - BATCH_SIZE;
+        if (previous_offset < 0) { previous_offset = 0; } else { }
+        navigation = navigation + "<a class=\"page-link\" href=\"/huggingface/load?offset=" +
+            str(previous_offset) + "\">← Previous batch</a>";
+    } else { }
+    if (offset + len(parsed.rows) < total && len(parsed.rows) > 0) {
+        navigation = navigation + "<a class=\"page-link\" href=\"/huggingface/load?offset=" +
+            str(offset + BATCH_SIZE) + "\">Next batch →</a>";
+    } else { }
+    navigation = navigation + "</div>";
+
+    return "<section class=\"panel\"><p class=\"eyebrow\">Hugging Face dataset · paginated rows</p>" +
         "<h1>GreenServeFE JSONL inspection</h1>" +
-        "<p class=\"summary\">" + str(stats.records) +
-        " records loaded in memory. Each line was parsed independently; original object keys and values are preserved.</p>" +
-        "<div class=\"stats\"><div><strong>" + str(stats.records) +
-        "</strong><span>parsed records</span></div><div><strong>" +
-        str(stats.invalid_lines) + "</strong><span>invalid lines</span></div><div><strong>" +
-        str(len(stats.field_names)) + "</strong><span>distinct object fields</span></div><div><strong>" +
+        "<p class=\"summary\">Loaded " + str(len(parsed.rows)) + " records in this batch (rows " +
+        str(offset + 1) + "–" + str(offset + len(parsed.rows)) + " of " + str(total) +
+        "). Only this batch is fetched and held in memory.</p>" +
+        "<div class=\"stats\"><div><strong>" + str(len(parsed.rows)) +
+        "</strong><span>records in this batch</span></div><div><strong>" +
+        str(total) + "</strong><span>total dataset rows</span></div><div><strong>" +
+        str(len(stats.field_names)) + "</strong><span>fields in this batch</span></div><div><strong>" +
         str(stats.non_object_records) + "</strong><span>non-object JSON values</span></div></div>" +
-        "<h2>Fields discovered from the records</h2>" +
-        "<p>Presence counts overlap. A field may be absent from some records, and a field's observed type is marked mixed when records use different value types.</p>" +
+        "<h2>Fields discovered in this batch</h2>" +
+        "<p>Presence counts and observed types describe only the current batch. Records retain their original keys and values.</p>" +
         "<div class=\"table-wrap\"><table><thead><tr><th>Field</th><th>Observed type</th><th>Records containing field</th></tr></thead><tbody>" +
         render_field_rows(stats) + "</tbody></table></div>" +
-        "<h2>Nested files field</h2><p>Object items: " + str(stats.files_items) +
+        "<h2>Nested files field (this batch)</h2><p>Object items: " + str(stats.files_items) +
         " · items with string path: " + str(stats.files_with_path) +
         " · items with string code: " + str(stats.files_with_code) + "</p>" +
         "<h2>Record previews</h2><p>Expand a record to inspect its complete JSON, including nested arrays and objects.</p>" +
-        render_record_previews(parsed) + error_section +
-        "<p class=\"note\">Source: " + DATASET_REPO + "/" + DATASET_FILE +
-        " · revision: " + DATASET_REVISION +
-        " · loaded directly from the Hugging Face Hub into memory; no local dataset file is created.</p>" +
+        render_record_previews(parsed, offset) + error_section + navigation +
+        "<p class=\"note\">Source: " + DATASET_REPO + " · config: " + html_escape(config) +
+        " · split: " + html_escape(split) + " · batch size: " + str(BATCH_SIZE) +
+        " · fetched from the Hugging Face dataset viewer API.</p>" +
         "<p><a href=\"/huggingface\">Back to dataset loader</a> · " +
         "<a href=\"https://huggingface.co/datasets/dominexmacedon/greenServeFE\" target=\"_blank\" rel=\"noopener\">Open dataset on Hugging Face</a></p></section>";
 }
@@ -204,27 +219,57 @@ func page() {
         "</section>";
 }
 
-func load_report() {
-    if (cached_result != null) {
-        return render_stats(cached_result, cached_stats);
+func load_report(offset) {
+    if (offset == null || offset < 0) {
+        offset = 0;
     } else {
     }
 
-    print("Reading GreenServeFE JSONL directly from Hugging Face...");
-    define parsed = huggingface.dataset_read_jsonl(
+    print("Fetching a bounded Hugging Face dataset rows batch...");
+    define split_result = huggingface.dataset_splits(DATASET_REPO);
+    if (split_result == null || type(split_result.splits) != "array" ||
+        len(split_result.splits) == 0) {
+        return "<section class=\"panel\"><h1>Dataset splits unavailable</h1><p>The Hugging Face dataset viewer did not return any splits. Check dataset availability and viewer processing status.</p><p><a href=\"/huggingface\">Try again</a></p></section>";
+    } else {
+    }
+
+    define selected_split = split_result.splits[0];
+    define config = selected_split.config;
+    define split = selected_split.split;
+    define response = huggingface.dataset_rows(
         DATASET_REPO,
-        DATASET_REVISION,
-        DATASET_FILE
+        config,
+        split,
+        offset,
+        BATCH_SIZE
     );
 
-    if (parsed == null) {
-        return "<section class=\"panel\"><h1>Dataset read failed</h1><p>The Hugging Face Hub did not return a readable JSONL response. Check the dataset URL, repository visibility, and server network access.</p><p><a href=\"/huggingface\">Try again</a></p></section>";
+    if (response == null || type(response.rows) != "array") {
+        return "<section class=\"panel\"><h1>Dataset batch unavailable</h1><p>The Hugging Face dataset viewer could not return this batch. The dataset may still be processing, or the selected split may be unavailable.</p><p><a href=\"/huggingface/load\">Retry first batch</a></p></section>";
     } else {
     }
 
-    cached_result = parsed;
-    cached_stats = inspect_records(parsed);
-    return render_stats(cached_result, cached_stats);
+    define parsed = {
+        rows: [],
+        errors: [],
+        line_count: len(response.rows),
+        valid: true
+    };
+    for (entry in response.rows) {
+        if (type(entry) == "object" && entry.row != null) {
+            push(parsed.rows, entry.row);
+        } else {
+            push(parsed.rows, entry);
+        }
+    }
+
+    define total = response.num_rows_total;
+    if (total == null) {
+        total = offset + len(parsed.rows);
+    } else {
+    }
+    define stats = inspect_records(parsed);
+    return render_stats(parsed, stats, offset, total, config, split);
 }
 
 func module_info() {
@@ -232,9 +277,10 @@ func module_info() {
         name: "huggingface_dataset",
         dataset: DATASET_REPO,
         file: DATASET_FILE,
-        loading: "Hugging Face dataset_read_jsonl; in-memory line-by-line parsing",
+        loading: "Hugging Face dataset_rows; bounded paginated batches",
         rendering: "escaped HTML template with dynamic field inventory and expandable record previews",
         schema_cast: false,
-        preview_limit: MAX_PREVIEW_RECORDS
+        preview_limit: MAX_PREVIEW_RECORDS,
+        batch_size: BATCH_SIZE
     };
 }
