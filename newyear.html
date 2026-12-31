@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10102b">
+  <meta name="description" content="A colorful New Year countdown test page.">
+  <title>{{title}}</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#30316b 0%,#171738 48%,#09091b 100%);color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .scene{position:relative;display:grid;place-items:center;min-height:100vh;padding:28px;isolation:isolate}
+    .glow{position:absolute;width:min(75vw,650px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(115,91,255,.2),transparent 68%);z-index:-1}
+    .panel{width:min(760px,100%);padding:clamp(28px,6vw,62px) 22px;text-align:center;border:1px solid rgba(255,255,255,.15);border-radius:30px;background:rgba(255,255,255,.07);box-shadow:0 28px 100px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
+    .eyebrow{margin:0 0 12px;color:#c8c8f5;font-size:12px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}
+    h1{margin:0;font-size:clamp(2.4rem,8vw,5.5rem);line-height:1.02;letter-spacing:-.06em}
+    .sub{margin:16px 0 28px;color:#d1d2ed}
+    .countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:28px auto;max-width:600px}
+    .unit{padding:18px 8px;border:1px solid rgba(255,255,255,.14);border-radius:17px;background:rgba(8,8,30,.42)}
+    .value{display:block;font-variant-numeric:tabular-nums;font-size:clamp(1.8rem,6vw,3.5rem);font-weight:850;line-height:1.1}
+    .unit small{display:block;margin-top:8px;color:#b8b9db;font-size:10px;font-weight:800;letter-spacing:.16em}
+    .start{min-height:52px;padding:0 28px;border:0;border-radius:999px;background:linear-gradient(100deg,#ff4fa3,#925bff,#35c8ff);color:white;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 30px rgba(142,85,255,.35);transition:transform .2s,filter .2s}
+    .start:hover{transform:translateY(-2px);filter:brightness(1.12)}
+    .start:focus-visible{outline:3px solid white;outline-offset:4px}
+    .hint{margin:18px 0 0;color:#9fa1c8;font-size:12px}
+    .celebration{display:none;position:relative;z-index:2;margin:22px auto 0}
+    .celebration.show{display:block;animation:pop .8s cubic-bezier(.2,.9,.2,1.2) both}
+    .happy{margin:0;font-size:clamp(2.8rem,10vw,6.5rem);font-weight:950;line-height:1.05;letter-spacing:-.06em;background:linear-gradient(90deg,#ff4f9a,#ffd84d,#6dffb3,#4edcff,#b68aff,#ff4f9a);background-size:300% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
+    .year{margin:12px 0 0;color:#fff;font-size:clamp(1.2rem,4vw,2rem);font-weight:800;text-shadow:0 0 24px rgba(255,255,255,.5)}
+    .balloon-field{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+    .balloon{position:absolute;bottom:-150px;width:clamp(42px,6vw,72px);height:clamp(56px,8vw,92px);border-radius:50% 50% 46% 46%;background:var(--balloon);box-shadow:inset -9px -8px 0 rgba(0,0,0,.12),inset 8px 8px 12px rgba(255,255,255,.28);animation:float-up var(--duration) linear var(--delay) infinite;left:var(--left)}
+    .balloon:before{content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--balloon)}
+    .balloon:after{content:"";position:absolute;left:50%;top:100%;height:90px;border-left:1px solid rgba(255,255,255,.5);transform:rotate(5deg);transform-origin:top}
+    @keyframes float-up{0%{transform:translate3d(0,0,0) rotate(-8deg);opacity:0}8%{opacity:1}50%{transform:translate3d(28px,-55vh,0) rotate(9deg)}100%{transform:translate3d(-18px,-125vh,0) rotate(-7deg);opacity:.9}}
+    @keyframes rainbow{to{background-position:300% center}}
+    @keyframes pop{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+    @media(max-width:480px){.scene{padding:14px}.panel{padding:34px 12px;border-radius:22px}.countdown{gap:6px}.unit{padding:14px 3px}.unit small{font-size:8px;letter-spacing:.08em}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <div class="glow" aria-hidden="true"></div>
+    <section class="panel" aria-live="polite">
+      <p class="eyebrow">A little countdown · a lot of joy</p>
+      <h1>Ready for a new beginning?</h1>
+      <p class="sub">Press the button when you're ready. The celebration starts at local midnight.</p>
+      <div class="countdown" id="countdown" hidden>
+        <div class="unit"><span class="value" id="hours">00</span><small>HOURS</small></div>
+        <div class="unit"><span class="value" id="minutes">00</span><small>MINUTES</small></div>
+        <div class="unit"><span class="value" id="seconds">00</span><small>SECONDS</small></div>
+        <div class="unit"><span class="value" id="millis">000</span><small>MILLISECONDS</small></div>
+      </div>
+      <button class="start" id="start" type="button">Start the countdown ✨</button>
+      <p class="hint" id="hint">Test page · countdown appears after you click</p>
+      <div class="celebration" id="celebration">
+        <h2 class="happy">Happy New Year!</h2>
+        <p class="year" id="year"></p>
+      </div>
+    </section>
+  </main>
+  <div class="balloon-field" id="balloons" aria-hidden="true"></div>
+  <script>
+    (() => {
+      const serverEpochSeconds = Number("{{gs_time_now}}");
+      const startButton = document.getElementById("start");
+      const countdown = document.getElementById("countdown");
+      const hint = document.getElementById("hint");
+      const celebration = document.getElementById("celebration");
+      const balloonField = document.getElementById("balloons");
+      let timer = null;
+      let target = null;
+      const pad = value => String(value).padStart(2, "0");
+
+      function paint() {
+        const remaining = Math.max(0, target - Date.now());
+        if (remaining <= 0) {
+          clearInterval(timer);
+          countdown.hidden = true;
+          startButton.hidden = true;
+          hint.hidden = true;
+          document.querySelector(".eyebrow").textContent = "A fresh chapter begins";
+          document.querySelector("h1").textContent = "The moment is here!";
+          document.querySelector(".sub").textContent = "Wishing you a year full of bright moments.";
+          document.getElementById("year").textContent = String(targetDate.getFullYear()) + " 🎉";
+          celebration.classList.add("show");
+          launchBalloons();
+          return;
+        }
+        const hours = Math.floor(remaining / 3600000);
+        const minutes = Math.floor((remaining % 3600000) / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
+        const millis = Math.floor(remaining % 1000);
+        document.getElementById("hours").textContent = pad(hours);
+        document.getElementById("minutes").textContent = pad(minutes);
+        document.getElementById("seconds").textContent = pad(seconds);
+        document.getElementById("millis").textContent = String(millis).padStart(3, "0");
+      }
+
+      let targetDate;
+      function launchBalloons() {
+        const colors = ["#ff4f87","#ffbf3f","#47d7ff","#9c75ff","#50e3a4","#ff7a45","#f36bdf"];
+        for (let i = 0; i < 28; i++) {
+          const balloon = document.createElement("span");
+          balloon.className = "balloon";
+          balloon.style.setProperty("--balloon", colors[i % colors.length]);
+          balloon.style.setProperty("--left", (Math.random() * 100) + "%");
+          balloon.style.setProperty("--duration", (7 + Math.random() * 8) + "s");
+          balloon.style.setProperty("--delay", (-Math.random() * 12) + "s");
+          balloonField.appendChild(balloon);
+        }
+      }
+
+      startButton.addEventListener("click", () => {
+        if (!Number.isFinite(serverEpochSeconds) || serverEpochSeconds <= 0) {
+          hint.textContent = "The gs_time clock could not be read. Please reload the page.";
+          return;
+        }
+        const reference = new Date(serverEpochSeconds * 1000);
+        targetDate = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate() + 1, 0, 0, 0, 0);
+        target = targetDate.getTime();
+        countdown.hidden = false;
+        startButton.disabled = true;
+        startButton.textContent = "Counting down…";
+        hint.textContent = "Counting to 12:00 AM · your local time";
+        paint();
+        if (target > Date.now()) timer = setInterval(paint, 25);
+      });
+    })();
+  </script>
+</body>
+</html>
