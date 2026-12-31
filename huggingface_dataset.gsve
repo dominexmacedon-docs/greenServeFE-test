@@ -10,8 +10,6 @@ define DATASET_FILE = "greenServeFE-codes.jsonl";
 define MAX_PREVIEW_RECORDS = 12;
 define BATCH_SIZE = 100;
 
-define cached_result = null;
-define cached_stats = null;
 
 func new_stats() {
     return {
@@ -220,6 +218,10 @@ func page() {
 }
 
 func load_report(offset) {
+    if (type(offset) == "string") {
+        offset = num(offset);
+    } else {
+    }
     if (offset == null || offset < 0) {
         offset = 0;
     } else {
