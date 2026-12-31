@@ -29,12 +29,14 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && one install greenServeFE server \
     && greenServeFE --version \
     && test -s /usr/local/lib/modules/server.so \
-    && one install huggingface \
-    && printf 'import huggingface;\nprint(huggingface.module_info().name);\n' > /tmp/huggingface-install-check.gsve \
-    && greenServeFE /tmp/huggingface-install-check.gsve | grep -qx 'huggingface'
+    && one install huggingface
 
 COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
 ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
+
+# Verify the installed Hugging Face package after the server compatibility shim is active.
+RUN printf 'import huggingface;\nprint(huggingface.module_info().name);\n' > /tmp/huggingface-install-check.gsve \
+    && greenServeFE /tmp/huggingface-install-check.gsve | grep -qx 'huggingface'
 
 WORKDIR /app
 COPY . .
