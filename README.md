@@ -60,7 +60,7 @@ Each lesson exposes `html()` for the web catalog and `run()` for executable exam
 | `huggingface_dataset.gsve` | Downloads and inspects JSONL through the installed Hugging Face package; each record is parsed independently |
 | `lessons/*.gsve` | Separate, interconnected learning modules |
 | `learning.gsve` | Standalone lesson runner |
-| `Dockerfile` | Existing runtime and native server module installation |
+| `Dockerfile` | Runtime, native server module, and Hugging Face package installation; build-time import checks |
 | `start.sh` | Existing application startup command |
 
 ## Run with Docker
