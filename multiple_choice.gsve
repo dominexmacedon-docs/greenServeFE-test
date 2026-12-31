@@ -226,7 +226,7 @@ func huggingface_load(req, res) {
     res.set("Cache-Control", "no-store");
     res.render("huggingface.html", {
         title: "GreenServeFE Dataset Inspection",
-        content: huggingface_dataset.load_report()
+        content: huggingface_dataset.load_report(req.query.offset)
     });
 }
 
