@@ -32,6 +32,10 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && test -s /usr/local/lib/modules/server.so \
     && one install gs_json \
     && test -s /usr/local/lib/modules/gs_json.so \
+    && one install filesystem \
+    && test -s /usr/local/lib/modules/filesystem.so \
+    && one install system \
+    && test -s /usr/local/lib/modules/system.so \
     && one install huggingface
 
 COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
