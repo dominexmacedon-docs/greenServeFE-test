@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {{refresh_meta}}
   <meta name="theme-color" content="#10102b">
   <meta name="description" content="A colorful New Year countdown test page.">
   <title>{{title}}</title>
@@ -55,5 +54,63 @@
     </div>
   </div>
   <div class="balloon-field" id="balloons" aria-hidden="true">{{balloons}}</div>
+  <script>
+    (() => {
+      const countdown = document.getElementById("countdown");
+      if (!countdown) return;
+
+      const targetMs = Number(countdown.dataset.target) * 1000;
+      const serverNowMs = Number(countdown.dataset.serverNow) * 1000;
+      const startedAt = performance.now();
+      let checkingCelebration = false;
+      let celebrating = false;
+
+      const pad = (value, width = 2) => String(value).padStart(width, "0");
+
+      async function checkCelebration() {
+        if (checkingCelebration || celebrating) return;
+        checkingCelebration = true;
+        try {
+          const response = await fetch("/newyear/status", { cache: "no-store" });
+          if (!response.ok) throw new Error("Status request failed");
+          const status = await response.json();
+          if (status.celebrating) {
+            celebrating = true;
+            document.querySelector(".panel").classList.add("celebrating");
+            document.getElementById("celebration").classList.add("show");
+            document.querySelector(".year").textContent = status.year + " 🎉";
+            document.getElementById("balloons").innerHTML = status.balloons;
+            clearInterval(timer);
+            return;
+          }
+        } catch (_) {
+          // Retry quietly on the next tick; never reload the page.
+        } finally {
+          checkingCelebration = false;
+        }
+      }
+
+      function tick() {
+        const elapsed = performance.now() - startedAt;
+        const remaining = Math.max(0, targetMs - (serverNowMs + elapsed));
+        const totalMs = Math.ceil(remaining);
+        const totalSeconds = Math.floor(totalMs / 1000);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        const milliseconds = totalMs % 1000;
+
+        document.getElementById("hours").textContent = pad(hours);
+        document.getElementById("minutes").textContent = pad(minutes);
+        document.getElementById("seconds").textContent = pad(seconds);
+        document.getElementById("milliseconds").textContent = pad(milliseconds, 3);
+
+        if (remaining <= 0) checkCelebration();
+      }
+
+      const timer = setInterval(tick, 10);
+      tick();
+    })();
+  </script>
 </body>
 </html>
