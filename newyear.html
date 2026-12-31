@@ -8,6 +8,7 @@
   <title>{{title}}</title>
   <style>
     *{box-sizing:border-box}
+    [hidden]{display:none!important}
     body{margin:0;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#30316b 0%,#171738 48%,#09091b 100%);color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     .scene{position:relative;display:grid;place-items:center;min-height:100vh;padding:28px;isolation:isolate}
     .glow{position:absolute;width:min(75vw,650px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(115,91,255,.2),transparent 68%);z-index:-1}
@@ -23,18 +24,18 @@
     .start:hover{transform:translateY(-2px);filter:brightness(1.12)}
     .start:focus-visible{outline:3px solid white;outline-offset:4px}
     .hint{margin:18px 0 0;color:#9fa1c8;font-size:12px}
-    .celebration{display:none;position:fixed;inset:0;z-index:4;width:100vw;height:100vh;margin:0;padding:24px;place-content:center;text-align:center;pointer-events:none}
+    .celebration{display:none;position:fixed;inset:0;z-index:10;width:100vw;height:100vh;margin:0;padding:24px;place-content:center;place-items:center;text-align:center;pointer-events:none}
     .celebration.show{display:grid;animation:pop .8s cubic-bezier(.2,.9,.2,1.2) both}
-    .happy{margin:0 auto;max-width:100%;font-size:clamp(3.5rem,12vw,9rem);font-weight:950;line-height:1.05;letter-spacing:-.06em;text-align:center;background:linear-gradient(90deg,#ff4f9a,#ffd84d,#6dffb3,#4edcff,#b68aff,#ff4f9a);background-size:300% auto;background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 8px 28px rgba(255,255,255,.22));animation:rainbow 3s linear infinite}
+    .happy{width:min(1100px,100%);margin:0 auto;font-size:clamp(4rem,14vw,11rem);font-weight:950;line-height:1.05;letter-spacing:-.06em;text-align:center;text-wrap:balance;background:linear-gradient(90deg,#ff4f9a,#ffd84d,#6dffb3,#4edcff,#b68aff,#ff4f9a);background-size:300% auto;background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 8px 28px rgba(255,255,255,.22));animation:rainbow 3s linear infinite}
     .year{margin:22px 0 0;color:#fff;font-size:clamp(1.5rem,5vw,3rem);font-weight:900;text-align:center;text-shadow:0 0 24px rgba(255,255,255,.65)}
-    .balloon-field{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+    .balloon-field{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
     .balloon{position:absolute;bottom:-150px;width:clamp(42px,6vw,72px);height:clamp(56px,8vw,92px);border-radius:50% 50% 46% 46%;background:var(--balloon);box-shadow:inset -9px -8px 0 rgba(0,0,0,.12),inset 8px 8px 12px rgba(255,255,255,.28);animation:float-up var(--duration) linear var(--delay) infinite;left:var(--left)}
     .balloon:before{content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--balloon)}
     .balloon:after{content:"";position:absolute;left:50%;top:100%;height:90px;border-left:1px solid rgba(255,255,255,.5);transform:rotate(5deg);transform-origin:top}
     @keyframes float-up{0%{transform:translate3d(0,0,0) rotate(-8deg);opacity:0}8%{opacity:1}50%{transform:translate3d(28px,-55vh,0) rotate(9deg)}100%{transform:translate3d(-18px,-125vh,0) rotate(-7deg);opacity:.9}}
     @keyframes rainbow{to{background-position:300% center}}
     @keyframes pop{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
-    @media(max-width:480px){.scene{padding:14px}.panel{padding:34px 12px;border-radius:22px}.countdown{gap:6px}.unit{padding:14px 3px}.unit small{font-size:8px;letter-spacing:.08em}.happy{font-size:clamp(3rem,14vw,5rem)}}
+    @media(max-width:480px){.scene{padding:14px}.panel{padding:34px 12px;border-radius:22px}.countdown{gap:6px}.unit{padding:14px 3px}.unit small{font-size:8px;letter-spacing:.08em}.happy{font-size:clamp(3.5rem,15vw,5.5rem)}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
   </style>
 </head>
