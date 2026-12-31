@@ -46,6 +46,8 @@ Each lesson exposes `html()` for the web catalog and `run()` for executable exam
 - `GET /` — renders the quiz.
 - `POST /submit` — validates all 13 answers, calculates the score, and renders the answer review.
 - `GET /learn` — renders the connected GSVE learning lab.
+- `GET /newyear` — renders the Myanmar-time countdown from server time; the page refreshes to receive updated server-rendered values.
+- `POST /newyear/celebrate` — asks GSVE to render the celebration preview, including balloons, without browser JavaScript.
 - `GET /api/health` — returns application health and question count.
 - `GET /huggingface` — opens the Hugging Face dataset loader.
 - `GET /huggingface/load` — fetches bounded batches through `huggingface.dataset_splits` and `huggingface.dataset_rows`, inventories heterogeneous fields within the current batch, and renders expandable record previews with previous/next navigation.
