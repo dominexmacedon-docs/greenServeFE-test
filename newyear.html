@@ -24,6 +24,7 @@
     .start:hover{transform:translateY(-2px);filter:brightness(1.12)}
     .start:focus-visible{outline:3px solid white;outline-offset:4px}
     .hint{margin:18px 0 0;color:#9fa1c8;font-size:12px}
+    .panel.celebrating{width:100%;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none}
     .celebration{display:none;position:fixed;inset:0;z-index:10;width:100vw;height:100vh;margin:0;padding:24px;place-content:center;place-items:center;text-align:center;pointer-events:none}
     .celebration.show{display:grid;animation:pop .8s cubic-bezier(.2,.9,.2,1.2) both}
     .happy{width:min(1100px,100%);margin:0 auto;font-size:clamp(4rem,14vw,11rem);font-weight:950;line-height:1.05;letter-spacing:-.06em;text-align:center;text-wrap:balance;background:linear-gradient(90deg,#ff4f9a,#ffd84d,#6dffb3,#4edcff,#b68aff,#ff4f9a);background-size:300% auto;background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 8px 28px rgba(255,255,255,.22));animation:rainbow 3s linear infinite}
@@ -54,14 +55,14 @@
       </div>
       <button class="start" id="start" type="button">Preview the celebration ✨</button>
       <p class="hint" id="hint">Live countdown · Myanmar time (UTC+6:30)</p>
-      <div class="celebration" id="celebration">
-        <div>
-          <h2 class="happy">Happy New Year!</h2>
-          <p class="year" id="year"></p>
-        </div>
-      </div>
     </section>
   </main>
+  <div class="celebration" id="celebration">
+    <div>
+      <h2 class="happy">Happy New Year!</h2>
+      <p class="year" id="year"></p>
+    </div>
+  </div>
   <div class="balloon-field" id="balloons" aria-hidden="true"></div>
   <script>
     (() => {
@@ -92,6 +93,7 @@
         if (celebrated) return;
         celebrated = true;
         if (timer !== null) clearInterval(timer);
+        document.querySelector(".panel").classList.add("celebrating");
         countdown.hidden = true;
         startButton.hidden = true;
         hint.hidden = true;
