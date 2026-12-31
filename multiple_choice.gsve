@@ -3,6 +3,7 @@
 # The HTML file is a presentation template only.
 
 import server;
+import gs_time;
 import "lessons/catalog.gsve";
 import "huggingface_dataset.gsve";
 
@@ -230,6 +231,14 @@ func huggingface_load(req, res) {
     });
 }
 
+func newyear(req, res) {
+    res.set("Cache-Control", "no-store");
+    res.render("newyear.html", {
+        title: "New Year Countdown",
+        gs_time_now: str(gs_time.now())
+    });
+}
+
 func health(req, res) {
     res.json({
         ok: true,
@@ -251,6 +260,7 @@ server.get("/", home);
 server.post("/submit", submit);
 server.get("/api/health", health);
 server.get("/learn", learning);
+server.get("/newyear", newyear);
 server.get("/huggingface", huggingface_home);
 server.get("/huggingface/load", huggingface_load);
 server.get("/*", not_found);
