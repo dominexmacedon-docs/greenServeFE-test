@@ -56,7 +56,7 @@ func inspect_line(line, stats) {
         define field_name = FIELD_NAMES[i];
         define value = record[field_name];
         define value_type = type(value);
-        if (value_type != "null") {
+        if (contains(record, field_name)) {
             stats.present[i] = stats.present[i] + 1;
             if (stats.field_types[i] == "not observed") {
                 stats.field_types[i] = value_type;
