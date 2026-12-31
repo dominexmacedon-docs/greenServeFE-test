@@ -153,16 +153,16 @@ func render_stats(stats) {
         " · items with string path: " + str(stats.files_with_path) +
         " · items with string code: " + str(stats.files_with_code) +
         "</p><p class=\"note\">Source: " + DATASET_REPO + "/" + DATASET_FILE +
-        " · revision: " + DATASET_REVISION + " · local cache: " + LOCAL_DATASET_PATH +
-        "</p><p><a href=\"/huggingface\">Back to dataset loader</a></p></section>";
+        " · revision: " + DATASET_REVISION + " · read directly from Hugging Face (no local download)</p>" +
+        "<p><a href=\"/huggingface\">Back to dataset loader</a></p></section>";
 }
 
 func page() {
     return "<section class=\"panel\"><p class=\"eyebrow\">Hugging Face · GreenServeFE</p>" +
         "<h1>Load the GreenServeFE code dataset</h1>" +
-        "<p>Fetch the original JSONL file from Hugging Face, cache it locally, and inspect each JSON object independently.</p>" +
+        "<p>Read the original JSONL file directly from Hugging Face and inspect each JSON object independently.</p>" +
         "<p>The loader does not cast records to a fixed schema, rename fields, or remove unknown keys. Each record may have its own fields.</p>" +
-        "<a class=\"primary\" href=\"/huggingface/load\">Download and inspect JSONL</a>" +
+        "<a class=\"primary\" href=\"/huggingface/load\">Load and inspect JSONL</a>" +
         "<p class=\"note\">Public dataset: <a href=\"https://huggingface.co/datasets/dominexmacedon/greenServeFE\">dominexmacedon/greenServeFE</a></p>" +
         "</section>";
 }
