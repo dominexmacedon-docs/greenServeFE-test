@@ -44,15 +44,15 @@
     <section class="panel" aria-live="polite">
       <p class="eyebrow">A little countdown · a lot of joy</p>
       <h1>Ready for a new beginning?</h1>
-      <p class="sub">Press the button when you're ready. The celebration starts at local midnight.</p>
-      <div class="countdown" id="countdown" hidden>
+      <p class="sub">The countdown is live and follows Myanmar time (Asia/Yangon).</p>
+      <div class="countdown" id="countdown">
         <div class="unit"><span class="value" id="hours">00</span><small>HOURS</small></div>
         <div class="unit"><span class="value" id="minutes">00</span><small>MINUTES</small></div>
         <div class="unit"><span class="value" id="seconds">00</span><small>SECONDS</small></div>
         <div class="unit"><span class="value" id="millis">000</span><small>MILLISECONDS</small></div>
       </div>
-      <button class="start" id="start" type="button">Start the countdown ✨</button>
-      <p class="hint" id="hint">Test page · countdown appears after you click</p>
+      <button class="start" id="start" type="button">Preview the celebration ✨</button>
+      <p class="hint" id="hint">Live countdown · Myanmar time (UTC+6:30)</p>
       <div class="celebration" id="celebration">
         <h2 class="happy">Happy New Year!</h2>
         <p class="year" id="year"></p>
@@ -68,23 +68,46 @@
       const hint = document.getElementById("hint");
       const celebration = document.getElementById("celebration");
       const balloonField = document.getElementById("balloons");
+      const MYANMAR_OFFSET_MS = 6.5 * 60 * 60 * 1000;
       let timer = null;
       let target = null;
+      let targetYear = null;
       const pad = value => String(value).padStart(2, "0");
 
+      // Anchor the clock to gs_time.now() so the countdown is not affected
+      // by the browser's configured timezone or a mismatched device clock.
+      const clockStartedAt = performance.now();
+      const clockNow = () => serverEpochSeconds * 1000 + (performance.now() - clockStartedAt);
+
+      function nextMyanmarMidnight(epochMs) {
+        const myanmarNow = new Date(epochMs + MYANMAR_OFFSET_MS);
+        const nextMyanmarDay = Date.UTC(
+          myanmarNow.getUTCFullYear(),
+          myanmarNow.getUTCMonth(),
+          myanmarNow.getUTCDate() + 1
+        );
+        const midnightUtc = nextMyanmarDay - MYANMAR_OFFSET_MS;
+        targetYear = new Date(midnightUtc + MYANMAR_OFFSET_MS).getUTCFullYear();
+        return midnightUtc;
+      }
+
+      function showCelebration() {
+        if (timer !== null) clearInterval(timer);
+        countdown.hidden = true;
+        startButton.hidden = true;
+        hint.hidden = true;
+        document.querySelector(".eyebrow").textContent = "A fresh chapter begins";
+        document.querySelector("h1").textContent = "The moment is here!";
+        document.querySelector(".sub").textContent = "Wishing you a year full of bright moments.";
+        document.getElementById("year").textContent = String(targetYear || new Date(clockNow() + MYANMAR_OFFSET_MS).getUTCFullYear()) + " 🎉";
+        celebration.classList.add("show");
+        launchBalloons();
+      }
+
       function paint() {
-        const remaining = Math.max(0, target - Date.now());
+        const remaining = Math.max(0, target - clockNow());
         if (remaining <= 0) {
-          clearInterval(timer);
-          countdown.hidden = true;
-          startButton.hidden = true;
-          hint.hidden = true;
-          document.querySelector(".eyebrow").textContent = "A fresh chapter begins";
-          document.querySelector("h1").textContent = "The moment is here!";
-          document.querySelector(".sub").textContent = "Wishing you a year full of bright moments.";
-          document.getElementById("year").textContent = String(targetDate.getFullYear()) + " 🎉";
-          celebration.classList.add("show");
-          launchBalloons();
+          showCelebration();
           return;
         }
         const hours = Math.floor(remaining / 3600000);
@@ -97,7 +120,6 @@
         document.getElementById("millis").textContent = String(millis).padStart(3, "0");
       }
 
-      let targetDate;
       function launchBalloons() {
         const colors = ["#ff4f87","#ffbf3f","#47d7ff","#9c75ff","#50e3a4","#ff7a45","#f36bdf"];
         for (let i = 0; i < 28; i++) {
@@ -111,21 +133,21 @@
         }
       }
 
-      startButton.addEventListener("click", () => {
+      function startLiveCountdown() {
         if (!Number.isFinite(serverEpochSeconds) || serverEpochSeconds <= 0) {
           hint.textContent = "The gs_time clock could not be read. Please reload the page.";
           return;
         }
-        const reference = new Date(serverEpochSeconds * 1000);
-        targetDate = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate() + 1, 0, 0, 0, 0);
-        target = targetDate.getTime();
+        target = nextMyanmarMidnight(clockNow());
         countdown.hidden = false;
-        startButton.disabled = true;
-        startButton.textContent = "Counting down…";
-        hint.textContent = "Counting to 12:00 AM · your local time";
+        hint.textContent = "Counting to midnight · Myanmar Standard Time (UTC+6:30)";
         paint();
-        if (target > Date.now()) timer = setInterval(paint, 25);
-      });
+        if (target > clockNow()) timer = setInterval(paint, 25);
+      }
+
+      // This button is deliberately only a design-preview shortcut.
+      startButton.addEventListener("click", showCelebration);
+      startLiveCountdown();
     })();
   </script>
 </body>
