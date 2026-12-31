@@ -245,9 +245,11 @@ func render_newyear(req, res, preview) {
     define celebration_class = "";
     define panel_class = "";
     define balloons = "";
+    define refresh_meta = "<meta http-equiv=\"refresh\" content=\"1\">";
     define year = gs_time.format(target + 23400, "%Y");
 
     if (celebrating) {
+        refresh_meta = "";
         if (is_new_year_day) {
             year = gs_time.format(myanmar_now, "%Y");
         } else {
@@ -290,6 +292,7 @@ func render_newyear(req, res, preview) {
         countdown_content: countdown_content,
         celebration_class: celebration_class,
         balloons: balloons,
+        refresh_meta: refresh_meta,
         year: year
     });
 }
