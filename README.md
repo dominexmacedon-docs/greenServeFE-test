@@ -48,7 +48,7 @@ Each lesson exposes `html()` for the web catalog and `run()` for executable exam
 - `GET /learn` — renders the connected GSVE learning lab.
 - `GET /api/health` — returns application health and question count.
 - `GET /huggingface` — opens the Hugging Face dataset loader.
-- `GET /huggingface/load` — reads the public JSONL file directly into memory through `huggingface.dataset_read_jsonl`, inventories heterogeneous fields, and renders expandable record previews.
+- `GET /huggingface/load` — fetches bounded batches through `huggingface.dataset_splits` and `huggingface.dataset_rows`, inventories heterogeneous fields within the current batch, and renders expandable record previews with previous/next navigation.
 
 ## Architecture
 
@@ -57,7 +57,7 @@ Each lesson exposes `html()` for the web catalog and `run()` for executable exam
 | `multiple_choice.gsve` | Quiz logic and HTTP routes; imports the learning catalog |
 | `index.html` | Quiz presentation template |
 | `huggingface.html` | Hugging Face dataset inspection page template |
-| `huggingface_dataset.gsve` | Reads JSONL in memory through the Hugging Face module, preserves each record's own keys and values, discovers field/type/presence statistics, and renders escaped HTML previews |
+| `huggingface_dataset.gsve` | Fetches one 100-row Hugging Face dataset-viewer batch per request, preserves each record's own keys and values, discovers field/type/presence statistics within that batch, and renders escaped HTML previews with pagination |
 | `lessons/*.gsve` | Separate, interconnected learning modules |
 | `learning.gsve` | Standalone lesson runner |
 | `Dockerfile` | Runtime, native server module, and Hugging Face package installation; build-time import checks |
@@ -78,4 +78,4 @@ Open http://localhost:3000. The application continues to listen on port 3000 and
 
 ## Runtime and compatibility
 
-The lesson examples and Hugging Face loader are authored against the greenServeFE lexer, parser, compiler, bytecode VM, source-module imports, and native module interfaces. The dataset route uses the module's `dataset_read_jsonl` helper, which validates and parses each non-empty line independently and reports malformed lines without aborting the whole file. The HTML renderer escapes dynamic values, discovers fields from the actual records, reports mixed types and field-presence counts, and shows expandable JSON previews. It does not impose a fixed schema or create a local dataset cache. No language or VM source code in `greenServeFE-build` is modified.
+The lesson examples and Hugging Face loader are authored against the greenServeFE lexer, parser, compiler, bytecode VM, source-module imports, and native module interfaces. The dataset route uses the module's `dataset_splits` and `dataset_rows` helpers to fetch 100 rows per request from the Hugging Face dataset viewer API. It does not download the complete JSONL file. The HTML renderer escapes dynamic values, discovers fields from the current batch, reports mixed types and field-presence counts, and shows expandable JSON previews. Previous/next links request adjacent batches. It does not impose a fixed schema or create a local dataset cache. No language or VM source code in `greenServeFE-build` is modified.
