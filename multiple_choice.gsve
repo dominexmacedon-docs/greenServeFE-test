@@ -4,6 +4,7 @@
 
 import server;
 import "lessons/catalog.gsve";
+import "huggingface_dataset.gsve";
 
 define QUESTIONS = [
     {
@@ -116,6 +117,7 @@ func render_quiz(message) {
         "<h1>Test your knowledge</h1>" +
         "<p>Answer all 13 questions. Choose one answer for each question.</p>" +
         "<p><a href=\"/learn\">Explore the greenServeFE language and VM learning lab</a></p>" +
+        "<p><a href=\"/huggingface\">Load and inspect the Hugging Face code dataset</a></p>" +
         "<div class=\"quiz-meta\"><span>13 questions</span><span>1 point per correct answer</span></div></section>" +
         notice + "<form class=\"quiz-form\" method=\"post\" action=\"/submit\">" +
         cards + "<button class=\"submit-button\" type=\"submit\">Submit answers</button></form>";
@@ -212,6 +214,22 @@ func learning(req, res) {
     });
 }
 
+func huggingface_home(req, res) {
+    res.set("Cache-Control", "no-store");
+    res.render("huggingface.html", {
+        title: "GreenServeFE Hugging Face Dataset",
+        content: huggingface_dataset.page()
+    });
+}
+
+func huggingface_load(req, res) {
+    res.set("Cache-Control", "no-store");
+    res.render("huggingface.html", {
+        title: "GreenServeFE Dataset Inspection",
+        content: huggingface_dataset.load_report()
+    });
+}
+
 func health(req, res) {
     res.json({
         ok: true,
@@ -233,6 +251,8 @@ server.get("/", home);
 server.post("/submit", submit);
 server.get("/api/health", health);
 server.get("/learn", learning);
+server.get("/huggingface", huggingface_home);
+server.get("/huggingface/load", huggingface_load);
 server.get("/*", not_found);
 
 print("Multiple Choice Quiz listening on port 3000");
