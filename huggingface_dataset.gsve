@@ -3,7 +3,6 @@
 import huggingface;
 import filesystem;
 import gs_json;
-import gs_string;
 
 define DATASET_REPO = "dominexmacedon/greenServeFE";
 define DATASET_REVISION = "main";
@@ -47,13 +46,12 @@ func html_escape(value) {
 }
 
 func inspect_line(line, stats) {
-    define cleaned = gs_string.trim(line);
-    if (cleaned == "") {
+    if (line == "" || line == "\r") {
         return;
     } else {
     }
 
-    define record = gs_json.parse(cleaned);
+    define record = gs_json.parse(line);
     if (type(record) != "object") {
         stats.invalid_lines = stats.invalid_lines + 1;
         return;
