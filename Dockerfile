@@ -22,17 +22,14 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Install the public greenServeFE runtime and native HTTP server module.
+# Install the runtime and server, then explicitly install the native JSON dependency
+# before Hugging Face. This avoids relying on transitive nativeDependencies resolution.
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
     && one install greenServeFE server \
     && greenServeFE --version \
     && test -s /usr/local/lib/modules/server.so \
-    # Install the native JSON module explicitly before the Hugging Face GSVE package.
-    # The package manifest declares gs_json as a native dependency, but relying only
-    # on transitive dependency installation leaves huggingface.gsve importing a
-    # module without the parse export in this runtime image.
     && one install gs_json \
     && test -s /usr/local/lib/modules/gs_json.so \
     && one install huggingface
