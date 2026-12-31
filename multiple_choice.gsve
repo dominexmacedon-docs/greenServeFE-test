@@ -232,6 +232,21 @@ func huggingface_load(req, res) {
     });
 }
 
+func newyear_balloons() {
+    define balloons = "";
+    define colors = ["#ff4f87", "#ffbf3f", "#47d7ff", "#9c75ff", "#50e3a4", "#ff7a45", "#f36bdf"];
+    for (i in range(28)) {
+        define left = (i * 37) % 100;
+        define duration = 7 + (i % 8);
+        define delay = 0 - (i % 12);
+        define color = colors[i % len(colors)];
+        balloons = balloons + "<span class=\"balloon\" style=\"--balloon:" + color +
+            ";--left:" + str(left) + "%;--duration:" + str(duration) +
+            "s;--delay:" + str(delay) + "s\"></span>";
+    }
+    return balloons;
+}
+
 func render_newyear(req, res) {
     define now = gs_time.now();
     define myanmar_now = now + 23400;
@@ -239,49 +254,34 @@ func render_newyear(req, res) {
     define target = ((day_number + 1) * 86400) - 23400;
     define remaining = target - now;
     define is_new_year_day = gs_time.format(myanmar_now, "%m-%d") == "01-01";
-    define celebrating = is_new_year_day;
-
     define countdown_content = "";
     define celebration_class = "";
     define panel_class = "";
     define balloons = "";
-    define refresh_meta = "<meta http-equiv=\"refresh\" content=\"1\">";
     define year = gs_time.format(target + 23400, "%Y");
 
-    if (celebrating) {
-        refresh_meta = "";
-        if (is_new_year_day) {
-            year = gs_time.format(myanmar_now, "%Y");
-        } else {
-        }
+    if (is_new_year_day) {
+        year = gs_time.format(myanmar_now, "%Y");
         panel_class = "celebrating";
         celebration_class = "show";
-        define colors = ["#ff4f87", "#ffbf3f", "#47d7ff", "#9c75ff", "#50e3a4", "#ff7a45", "#f36bdf"];
-        for (i in range(28)) {
-            define left = (i * 37) % 100;
-            define duration = 7 + (i % 8);
-            define delay = 0 - (i % 12);
-            define color = colors[i % len(colors)];
-            balloons = balloons + "<span class=\"balloon\" style=\"--balloon:" + color +
-                ";--left:" + str(left) + "%;--duration:" + str(duration) +
-                "s;--delay:" + str(delay) + "s\"></span>";
-        }
+        balloons = newyear_balloons();
     } else {
         define hours = gs_math.floor(remaining / 3600);
         define minutes = gs_math.floor((remaining % 3600) / 60);
-        define seconds = remaining % 60;
+        define seconds = gs_math.floor(remaining % 60);
         define hour_text = str(hours);
         define minute_text = str(minutes);
         define second_text = str(seconds);
         if (hours < 10) { hour_text = "0" + hour_text; } else { }
         if (minutes < 10) { minute_text = "0" + minute_text; } else { }
         if (seconds < 10) { second_text = "0" + second_text; } else { }
-        countdown_content = "<div class=\"countdown\" id=\"countdown\">" +
-            "<div class=\"unit\"><span class=\"value\">" + hour_text + "</span><small>HOURS</small></div>" +
-            "<div class=\"unit\"><span class=\"value\">" + minute_text + "</span><small>MINUTES</small></div>" +
-            "<div class=\"unit\"><span class=\"value\">" + second_text + "</span><small>SECONDS</small></div>" +
-            "<div class=\"unit\"><span class=\"value\">00</span><small>MILLISECONDS</small></div></div>" +
-            "<p class=\"hint\">Server-calculated · reload to refresh · Myanmar time (UTC+6:30)</p>";
+        countdown_content = "<div class=\"countdown\" id=\"countdown\" data-target=\"" +
+            str(target) + "\" data-server-now=\"" + str(now) + "\">" +
+            "<div class=\"unit\"><span class=\"value\" id=\"hours\">" + hour_text + "</span><small>HOURS</small></div>" +
+            "<div class=\"unit\"><span class=\"value\" id=\"minutes\">" + minute_text + "</span><small>MINUTES</small></div>" +
+            "<div class=\"unit\"><span class=\"value\" id=\"seconds\">" + second_text + "</span><small>SECONDS</small></div>" +
+            "<div class=\"unit\"><span class=\"value\" id=\"milliseconds\">000</span><small>MILLISECONDS</small></div></div>" +
+            "<p class=\"hint\">Live server-synchronized countdown · Myanmar time (UTC+6:30)</p>";
     }
 
     res.set("Cache-Control", "no-store");
@@ -291,8 +291,21 @@ func render_newyear(req, res) {
         countdown_content: countdown_content,
         celebration_class: celebration_class,
         balloons: balloons,
-        refresh_meta: refresh_meta,
-        year: year
+        year: year,
+        server_now: str(now)
+    });
+}
+
+func newyear_status(req, res) {
+    define now = gs_time.now();
+    define myanmar_now = now + 23400;
+    define is_new_year_day = gs_time.format(myanmar_now, "%m-%d") == "01-01";
+    define year = gs_time.format(myanmar_now, "%Y");
+    res.set("Cache-Control", "no-store");
+    res.json({
+        celebrating: is_new_year_day,
+        year: year,
+        balloons: newyear_balloons()
     });
 }
 
@@ -323,6 +336,7 @@ server.post("/submit", submit);
 server.get("/api/health", health);
 server.get("/learn", learning);
 server.get("/newyear", newyear);
+server.get("/newyear/status", newyear_status);
 server.get("/huggingface", huggingface_home);
 server.get("/huggingface/load", huggingface_load);
 server.get("/*", not_found);
