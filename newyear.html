@@ -11,7 +11,7 @@
     body{margin:0;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#30316b 0%,#171738 48%,#09091b 100%);color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     .scene{position:relative;display:grid;place-items:center;min-height:100vh;padding:28px;isolation:isolate}
     .glow{position:absolute;width:min(75vw,650px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(115,91,255,.2),transparent 68%);z-index:-1}
-    .panel{width:min(760px,100%);padding:clamp(28px,6vw,62px) 22px;text-align:center;border:1px solid rgba(255,255,255,.15);border-radius:30px;background:rgba(255,255,255,.07);box-shadow:0 28px 100px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
+    .panel{position:relative;z-index:3;width:min(760px,100%);padding:clamp(28px,6vw,62px) 22px;text-align:center;border:1px solid rgba(255,255,255,.15);border-radius:30px;background:rgba(255,255,255,.07);box-shadow:0 28px 100px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
     .eyebrow{margin:0 0 12px;color:#c8c8f5;font-size:12px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}
     h1{margin:0;font-size:clamp(2.4rem,8vw,5.5rem);line-height:1.02;letter-spacing:-.06em}
     .sub{margin:16px 0 28px;color:#d1d2ed}
@@ -23,18 +23,18 @@
     .start:hover{transform:translateY(-2px);filter:brightness(1.12)}
     .start:focus-visible{outline:3px solid white;outline-offset:4px}
     .hint{margin:18px 0 0;color:#9fa1c8;font-size:12px}
-    .celebration{display:none;position:relative;z-index:2;margin:22px auto 0}
-    .celebration.show{display:block;animation:pop .8s cubic-bezier(.2,.9,.2,1.2) both}
-    .happy{margin:0;font-size:clamp(2.8rem,10vw,6.5rem);font-weight:950;line-height:1.05;letter-spacing:-.06em;background:linear-gradient(90deg,#ff4f9a,#ffd84d,#6dffb3,#4edcff,#b68aff,#ff4f9a);background-size:300% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
-    .year{margin:12px 0 0;color:#fff;font-size:clamp(1.2rem,4vw,2rem);font-weight:800;text-shadow:0 0 24px rgba(255,255,255,.5)}
-    .balloon-field{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+    .celebration{display:none;position:fixed;inset:0;z-index:4;width:100vw;height:100vh;margin:0;padding:24px;place-content:center;text-align:center;pointer-events:none}
+    .celebration.show{display:grid;animation:pop .8s cubic-bezier(.2,.9,.2,1.2) both}
+    .happy{margin:0 auto;max-width:100%;font-size:clamp(3.5rem,12vw,9rem);font-weight:950;line-height:1.05;letter-spacing:-.06em;text-align:center;background:linear-gradient(90deg,#ff4f9a,#ffd84d,#6dffb3,#4edcff,#b68aff,#ff4f9a);background-size:300% auto;background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 8px 28px rgba(255,255,255,.22));animation:rainbow 3s linear infinite}
+    .year{margin:22px 0 0;color:#fff;font-size:clamp(1.5rem,5vw,3rem);font-weight:900;text-align:center;text-shadow:0 0 24px rgba(255,255,255,.65)}
+    .balloon-field{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2}
     .balloon{position:absolute;bottom:-150px;width:clamp(42px,6vw,72px);height:clamp(56px,8vw,92px);border-radius:50% 50% 46% 46%;background:var(--balloon);box-shadow:inset -9px -8px 0 rgba(0,0,0,.12),inset 8px 8px 12px rgba(255,255,255,.28);animation:float-up var(--duration) linear var(--delay) infinite;left:var(--left)}
     .balloon:before{content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--balloon)}
     .balloon:after{content:"";position:absolute;left:50%;top:100%;height:90px;border-left:1px solid rgba(255,255,255,.5);transform:rotate(5deg);transform-origin:top}
     @keyframes float-up{0%{transform:translate3d(0,0,0) rotate(-8deg);opacity:0}8%{opacity:1}50%{transform:translate3d(28px,-55vh,0) rotate(9deg)}100%{transform:translate3d(-18px,-125vh,0) rotate(-7deg);opacity:.9}}
     @keyframes rainbow{to{background-position:300% center}}
     @keyframes pop{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
-    @media(max-width:480px){.scene{padding:14px}.panel{padding:34px 12px;border-radius:22px}.countdown{gap:6px}.unit{padding:14px 3px}.unit small{font-size:8px;letter-spacing:.08em}}
+    @media(max-width:480px){.scene{padding:14px}.panel{padding:34px 12px;border-radius:22px}.countdown{gap:6px}.unit{padding:14px 3px}.unit small{font-size:8px;letter-spacing:.08em}.happy{font-size:clamp(3rem,14vw,5rem)}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
   </style>
 </head>
@@ -54,8 +54,10 @@
       <button class="start" id="start" type="button">Preview the celebration ✨</button>
       <p class="hint" id="hint">Live countdown · Myanmar time (UTC+6:30)</p>
       <div class="celebration" id="celebration">
-        <h2 class="happy">Happy New Year!</h2>
-        <p class="year" id="year"></p>
+        <div>
+          <h2 class="happy">Happy New Year!</h2>
+          <p class="year" id="year"></p>
+        </div>
       </div>
     </section>
   </main>
@@ -72,33 +74,29 @@
       let timer = null;
       let target = null;
       let targetYear = null;
+      let celebrated = false;
       const pad = value => String(value).padStart(2, "0");
-
-      // Anchor the clock to gs_time.now() so the countdown is not affected
-      // by the browser's configured timezone or a mismatched device clock.
       const clockStartedAt = performance.now();
       const clockNow = () => serverEpochSeconds * 1000 + (performance.now() - clockStartedAt);
 
       function nextMyanmarMidnight(epochMs) {
         const myanmarNow = new Date(epochMs + MYANMAR_OFFSET_MS);
-        const nextMyanmarDay = Date.UTC(
-          myanmarNow.getUTCFullYear(),
-          myanmarNow.getUTCMonth(),
-          myanmarNow.getUTCDate() + 1
-        );
+        const nextMyanmarDay = Date.UTC(myanmarNow.getUTCFullYear(),myanmarNow.getUTCMonth(),myanmarNow.getUTCDate() + 1);
         const midnightUtc = nextMyanmarDay - MYANMAR_OFFSET_MS;
         targetYear = new Date(midnightUtc + MYANMAR_OFFSET_MS).getUTCFullYear();
         return midnightUtc;
       }
 
       function showCelebration() {
+        if (celebrated) return;
+        celebrated = true;
         if (timer !== null) clearInterval(timer);
         countdown.hidden = true;
         startButton.hidden = true;
         hint.hidden = true;
-        document.querySelector(".eyebrow").textContent = "A fresh chapter begins";
-        document.querySelector("h1").textContent = "The moment is here!";
-        document.querySelector(".sub").textContent = "Wishing you a year full of bright moments.";
+        document.querySelector(".eyebrow").hidden = true;
+        document.querySelector("h1").hidden = true;
+        document.querySelector(".sub").hidden = true;
         document.getElementById("year").textContent = String(targetYear || new Date(clockNow() + MYANMAR_OFFSET_MS).getUTCFullYear()) + " 🎉";
         celebration.classList.add("show");
         launchBalloons();
@@ -110,14 +108,10 @@
           showCelebration();
           return;
         }
-        const hours = Math.floor(remaining / 3600000);
-        const minutes = Math.floor((remaining % 3600000) / 60000);
-        const seconds = Math.floor((remaining % 60000) / 1000);
-        const millis = Math.floor(remaining % 1000);
-        document.getElementById("hours").textContent = pad(hours);
-        document.getElementById("minutes").textContent = pad(minutes);
-        document.getElementById("seconds").textContent = pad(seconds);
-        document.getElementById("millis").textContent = String(millis).padStart(3, "0");
+        document.getElementById("hours").textContent = pad(Math.floor(remaining / 3600000));
+        document.getElementById("minutes").textContent = pad(Math.floor((remaining % 3600000) / 60000));
+        document.getElementById("seconds").textContent = pad(Math.floor((remaining % 60000) / 1000));
+        document.getElementById("millis").textContent = String(Math.floor(remaining % 1000)).padStart(3, "0");
       }
 
       function launchBalloons() {
@@ -145,7 +139,6 @@
         if (target > clockNow()) timer = setInterval(paint, 25);
       }
 
-      // This button is deliberately only a design-preview shortcut.
       startButton.addEventListener("click", showCelebration);
       startLiveCountdown();
     })();
