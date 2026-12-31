@@ -1,17 +1,22 @@
-# Read the public GreenServeFE JSONL dataset through the installed Hugging Face package.
-# Every physical line is parsed as its own JSON object. No schema cast or field rewrite occurs.
+# Load the public GreenServeFE JSONL dataset through the installed Hugging Face package.
+# The Hugging Face module owns HTTP reading and safe line-by-line JSON parsing.
+# This page only inspects records and renders escaped HTML; it never imposes a schema.
 import huggingface;
 import gs_json;
 
 define DATASET_REPO = "dominexmacedon/greenServeFE";
 define DATASET_REVISION = "main";
 define DATASET_FILE = "greenServeFE-codes.jsonl";
+define MAX_PREVIEW_RECORDS = 12;
 
+define cached_result = null;
 define cached_stats = null;
 
 func new_stats() {
     return {
         records: 0,
+        object_records: 0,
+        non_object_records: 0,
         invalid_lines: 0,
         field_names: [],
         present: [],
@@ -43,152 +48,183 @@ func html_escape(value) {
     return output;
 }
 
-func inspect_line(line, stats) {
-    if (line == "" || line == "\r") {
-        return;
-    } else {
-    }
+func inspect_records(parsed) {
+    define stats = new_stats();
+    stats.invalid_lines = len(parsed.errors);
 
-    define record = gs_json.parse(line);
-    if (type(record) != "object") {
-        stats.invalid_lines = stats.invalid_lines + 1;
-        return;
-    } else {
-    }
+    for (record in parsed.rows) {
+        stats.records = stats.records + 1;
 
-    stats.records = stats.records + 1;
-
-    # Iterating an object yields its actual keys. New fields are discovered
-    # dynamically; the source object is never projected onto a fixed schema.
-    for (field_name in record) {
-        define field_index = -1;
-        for (i in range(len(stats.field_names))) {
-            if (stats.field_names[i] == field_name) {
-                field_index = i;
-            } else {
-            }
-        }
-
-        if (field_index < 0) {
-            push(stats.field_names, field_name);
-            push(stats.present, 0);
-            push(stats.field_types, "not observed");
-            field_index = len(stats.field_names) - 1;
+        if (type(record) != "object") {
+            stats.non_object_records = stats.non_object_records + 1;
         } else {
-        }
+            stats.object_records = stats.object_records + 1;
 
-        define value = record[field_name];
-        define value_type = type(value);
-        stats.present[field_index] = stats.present[field_index] + 1;
-
-        if (stats.field_types[field_index] == "not observed") {
-            stats.field_types[field_index] = value_type;
-        } else if (stats.field_types[field_index] != value_type) {
-            stats.field_types[field_index] = "mixed";
-        } else {
-        }
-
-        if (field_name == "files" && value_type == "array") {
-            for (file_item in value) {
-                if (type(file_item) == "object") {
-                    stats.files_items = stats.files_items + 1;
-                    if (type(file_item.path) == "string") {
-                        stats.files_with_path = stats.files_with_path + 1;
+            # Object iteration yields the real keys. Keep heterogeneous records
+            # intact and discover the union of fields without projecting them.
+            for (field_name in record) {
+                define field_index = -1;
+                for (i in range(len(stats.field_names))) {
+                    if (stats.field_names[i] == field_name) {
+                        field_index = i;
                     } else {
                     }
-                    if (type(file_item.code) == "string") {
-                        stats.files_with_code = stats.files_with_code + 1;
-                    } else {
+                }
+
+                if (field_index < 0) {
+                    push(stats.field_names, field_name);
+                    push(stats.present, 0);
+                    push(stats.field_types, "not observed");
+                    field_index = len(stats.field_names) - 1;
+                } else {
+                }
+
+                define value = record[field_name];
+                define value_type = type(value);
+                stats.present[field_index] = stats.present[field_index] + 1;
+
+                if (stats.field_types[field_index] == "not observed") {
+                    stats.field_types[field_index] = value_type;
+                } else if (stats.field_types[field_index] != value_type) {
+                    stats.field_types[field_index] = "mixed";
+                } else {
+                }
+
+                if (field_name == "files" && value_type == "array") {
+                    for (file_item in value) {
+                        if (type(file_item) == "object") {
+                            stats.files_items = stats.files_items + 1;
+                            if (type(file_item.path) == "string") {
+                                stats.files_with_path = stats.files_with_path + 1;
+                            } else {
+                            }
+                            if (type(file_item.code) == "string") {
+                                stats.files_with_code = stats.files_with_code + 1;
+                            } else {
+                            }
+                        } else {
+                        }
                     }
                 } else {
                 }
             }
-        } else {
         }
     }
-}
 
-func scan_jsonl(raw) {
-    define stats = new_stats();
-    define line = "";
-
-    # Strings are iterable in the VM, so each newline-delimited JSON object
-    # can be parsed independently without normalizing the records.
-    for (character in raw) {
-        if (character == "\n") {
-            inspect_line(line, stats);
-            line = "";
-        } else {
-            line = line + character;
-        }
-    }
-    if (line != "") {
-        inspect_line(line, stats);
-    } else {
-    }
     return stats;
 }
 
-func render_stats(stats) {
+func render_field_rows(stats) {
     define rows = "";
     for (i in range(len(stats.field_names))) {
         rows = rows + "<tr><th>" + html_escape(stats.field_names[i]) +
             "</th><td>" + html_escape(stats.field_types[i]) +
             "</td><td>" + str(stats.present[i]) + "</td></tr>";
     }
+    if (len(rows) == 0) {
+        rows = "<tr><td colspan=\"3\">No object fields were found.</td></tr>";
+    } else {
+    }
+    return rows;
+}
+
+func render_error_rows(parsed) {
+    define rows = "";
+    for (error in parsed.errors) {
+        rows = rows + "<li>Line " + str(error.line) + ": " +
+            html_escape(error.error) + "</li>";
+    }
+    return rows;
+}
+
+func render_record_previews(parsed) {
+    define output = "";
+    define preview_count = len(parsed.rows);
+    if (preview_count > MAX_PREVIEW_RECORDS) {
+        preview_count = MAX_PREVIEW_RECORDS;
+    } else {
+    }
+
+    for (i in range(preview_count)) {
+        define json_text = gs_json.stringify(parsed.rows[i]);
+        output = output + "<details class=\"record\"><summary>Record " +
+            str(i + 1) + " · " + html_escape(type(parsed.rows[i])) +
+            "</summary><pre>" + html_escape(json_text) + "</pre></details>";
+    }
+
+    if (len(parsed.rows) > preview_count) {
+        output = output + "<p class=\"note\">Showing " + str(preview_count) +
+            " of " + str(len(parsed.rows)) + " records. All records were loaded and parsed.</p>";
+    } else {
+    }
+    return output;
+}
+
+func render_stats(parsed, stats) {
+    define error_section = "";
+    if (len(parsed.errors) > 0) {
+        error_section = "<h2>Invalid JSONL lines</h2><ul class=\"errors\">" +
+            render_error_rows(parsed) + "</ul>";
+    } else {
+        error_section = "<p class=\"success\">Every non-empty JSONL line was valid JSON.</p>";
+    }
 
     return "<section class=\"panel\"><p class=\"eyebrow\">Hugging Face dataset loaded</p>" +
         "<h1>GreenServeFE JSONL inspection</h1>" +
         "<p class=\"summary\">" + str(stats.records) +
-        " JSON objects parsed independently. No shared record schema was imposed.</p>" +
+        " records loaded in memory. Each line was parsed independently; original object keys and values are preserved.</p>" +
         "<div class=\"stats\"><div><strong>" + str(stats.records) +
-        "</strong><span>valid records</span></div><div><strong>" +
-        str(stats.invalid_lines) + "</strong><span>invalid / non-object lines</span></div><div><strong>" +
-        str(len(stats.field_names)) + "</strong><span>distinct fields discovered</span></div></div>" +
-        "<h2>Observed fields</h2><p>Presence counts overlap because a record can contain multiple fields. " +
-        "Fields are discovered from the actual JSON object keys, including fields not known in advance.</p>" +
+        "</strong><span>parsed records</span></div><div><strong>" +
+        str(stats.invalid_lines) + "</strong><span>invalid lines</span></div><div><strong>" +
+        str(len(stats.field_names)) + "</strong><span>distinct object fields</span></div><div><strong>" +
+        str(stats.non_object_records) + "</strong><span>non-object JSON values</span></div></div>" +
+        "<h2>Fields discovered from the records</h2>" +
+        "<p>Presence counts overlap. A field may be absent from some records, and a field's observed type is marked mixed when records use different value types.</p>" +
         "<div class=\"table-wrap\"><table><thead><tr><th>Field</th><th>Observed type</th><th>Records containing field</th></tr></thead><tbody>" +
-        rows + "</tbody></table></div>" +
+        render_field_rows(stats) + "</tbody></table></div>" +
         "<h2>Nested files field</h2><p>Object items: " + str(stats.files_items) +
         " · items with string path: " + str(stats.files_with_path) +
-        " · items with string code: " + str(stats.files_with_code) +
-        "</p><p class=\"note\">Source: " + DATASET_REPO + "/" + DATASET_FILE +
-        " · revision: " + DATASET_REVISION + " · read directly from Hugging Face (no local download)</p>" +
-        "<p><a href=\"/huggingface\">Back to dataset loader</a></p></section>";
+        " · items with string code: " + str(stats.files_with_code) + "</p>" +
+        "<h2>Record previews</h2><p>Expand a record to inspect its complete JSON, including nested arrays and objects.</p>" +
+        render_record_previews(parsed) + error_section +
+        "<p class=\"note\">Source: " + DATASET_REPO + "/" + DATASET_FILE +
+        " · revision: " + DATASET_REVISION +
+        " · loaded directly from the Hugging Face Hub into memory; no local dataset file is created.</p>" +
+        "<p><a href=\"/huggingface\">Back to dataset loader</a> · " +
+        "<a href=\"https://huggingface.co/datasets/dominexmacedon/greenServeFE\" target=\"_blank\" rel=\"noopener\">Open dataset on Hugging Face</a></p></section>";
 }
 
 func page() {
-    return "<section class=\"panel\"><p class=\"eyebrow\">Hugging Face · GreenServeFE</p>" +
+    return "<section class=\"panel\"><p class=\"eyebrow\">Hugging Face · greenServeFE</p>" +
         "<h1>Load the GreenServeFE code dataset</h1>" +
-        "<p>Read the original JSONL file directly from Hugging Face and inspect each JSON object independently.</p>" +
-        "<p>The loader does not cast records to a fixed schema, rename fields, or remove unknown keys. Each record may have its own fields.</p>" +
+        "<p>Read the original JSONL file directly from the Hugging Face Hub and inspect its records in the browser.</p>" +
+        "<p>The loader parses each non-empty line independently. It does not cast records to a fixed schema, rename fields, or remove unknown keys.</p>" +
         "<a class=\"primary\" href=\"/huggingface/load\">Load and inspect JSONL</a>" +
-        "<p class=\"note\">Public dataset: <a href=\"https://huggingface.co/datasets/dominexmacedon/greenServeFE\">dominexmacedon/greenServeFE</a></p>" +
+        "<p class=\"note\">Dataset: <a href=\"https://huggingface.co/datasets/dominexmacedon/greenServeFE\" target=\"_blank\" rel=\"noopener\">dominexmacedon/greenServeFE</a></p>" +
         "</section>";
 }
 
 func load_report() {
-    if (cached_stats != null) {
-        return render_stats(cached_stats);
+    if (cached_result != null) {
+        return render_stats(cached_result, cached_stats);
     } else {
     }
 
-    # Read the raw JSONL response body directly from the Hugging Face Hub.
-    # No local file is created or read; records remain independently parsed.
     print("Reading GreenServeFE JSONL directly from Hugging Face...");
-    define raw = huggingface.dataset_read_text(
+    define parsed = huggingface.dataset_read_jsonl(
         DATASET_REPO,
         DATASET_REVISION,
         DATASET_FILE
     );
 
-    if (raw == null) {
-        return "<section class=\\"panel\\"><h1>Dataset read failed</h1><p>Hugging Face did not return the JSONL file. Check the dataset URL, repository visibility, and server network access.</p><p><a href=\\"/huggingface\\">Try again</a></p></section>";
+    if (parsed == null) {
+        return "<section class=\"panel\"><h1>Dataset read failed</h1><p>The Hugging Face Hub did not return a readable JSONL response. Check the dataset URL, repository visibility, and server network access.</p><p><a href=\"/huggingface\">Try again</a></p></section>";
     } else {
     }
 
-    cached_stats = scan_jsonl(raw);
-    return render_stats(cached_stats);
+    cached_result = parsed;
+    cached_stats = inspect_records(parsed);
+    return render_stats(cached_result, cached_stats);
 }
 
 func module_info() {
@@ -196,7 +232,9 @@ func module_info() {
         name: "huggingface_dataset",
         dataset: DATASET_REPO,
         file: DATASET_FILE,
-        loading: "line-by-line JSON object parsing",
-        schema_cast: false
+        loading: "Hugging Face dataset_read_jsonl; in-memory line-by-line parsing",
+        rendering: "escaped HTML template with dynamic field inventory and expandable record previews",
+        schema_cast: false,
+        preview_limit: MAX_PREVIEW_RECORDS
     };
 }
