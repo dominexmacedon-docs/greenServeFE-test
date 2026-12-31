@@ -78,4 +78,4 @@ Open http://localhost:3000. The application continues to listen on port 3000 and
 
 ## Runtime and compatibility
 
-The lesson examples were authored against the greenServeFE lexer, parser, compiler, bytecode, VM, and native module source implementations. No language or runtime code was changed in `greenServeFE-build`. No build scripts, installation steps, Docker configuration, or startup scripts in this test repository were changed.
+The lesson examples and Hugging Face loader are authored against the greenServeFE lexer, parser, compiler, bytecode VM, source-module imports, and native module interfaces. The test repository now installs the published `huggingface` package with `one install huggingface`, smoke-tests the package and GSVE loader during the Docker build, and exposes the dataset inspector at `/huggingface`. No language or VM source code in `greenServeFE-build` is modified.
