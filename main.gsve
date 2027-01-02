@@ -1,223 +1,209 @@
-# GreenServeFE Hugging Face dataset service.
-# Uses the installed huggingface package for all Hub operations and server for HTTP.
+# GreenServeFE and Dominex Macedon interactive learning website.
+# GSVE owns all routing, content, validation, quiz logic and rendering.
+# index.html is only the outer presentation template.
 import server;
-import huggingface;
-import filesystem;
 import system;
-import gs_json;
 
-define CODE_REPO = "dominexmacedon/greenServeFE";
-define DATASET_REPO = "dominexmacedon/greenServeFE-dataset";
-define REVISION = "main";
-define CODE_FILE = "greenServeFE-codes.jsonl";
-define DATA_DIR = "/app/data/huggingface";
-define CODE_LOCAL = DATA_DIR + "/" + CODE_FILE;
-define DATASET_LOCAL = DATA_DIR + "/greenServeFE-dataset";
 define TEMPLATE = "index.html";
+define QUESTIONS = [
+ {category:"greenServeFE foundations",prompt:"What is greenServeFE?",choices:["A VM-based execution engine for the greenServe language","A browser-only JavaScript framework","A database server written in Python","A Linux distribution"],correct:0,explanation:"greenServeFE is the VM-based execution engine. It keeps the greenServe language frontend and executes compiled bytecode in an explicit virtual machine."},
+ {category:"execution pipeline",prompt:"Which sequence describes the documented greenServeFE execution pipeline?",choices:["HTML to CSS to JavaScript to browser","Lexer to parser and AST to compiler to GSCode bytecode to VM","Python to TensorFlow to GPU","Source file directly to native machine code with no VM"],correct:1,explanation:"The documented pipeline is .gsve source, lexer, parser and AST, compiler, GSCode bytecode, then VM execution."},
+ {category:"bytecode and frames",prompt:"What does a GSCode object contain?",choices:["Only an HTML template","Only a network socket","Instructions, constants, names, child function code objects and parameter metadata","A complete operating system image"],correct:2,explanation:"GSCode stores the VM instruction stream and the tables and metadata needed to execute functions and nested code."},
+ {category:"virtual machine",prompt:"Which information is held by a VM frame?",choices:["Only the current website title","An instruction pointer, code object, operand-stack base and lexical environment","Only the user's browser history","A GPU device handle for every function"],correct:1,explanation:"Frames track execution position, the active code object, the operand stack base and the lexical environment."},
+ {category:"language features",prompt:"How do logical && and || behave in greenServeFE?",choices:["They always evaluate both operands","They are converted into strings","They use short-circuit evaluation","They are only valid inside classes"],correct:2,explanation:"Logical operators short-circuit: the right operand is skipped when the left operand already determines the result."},
+ {category:"classes",prompt:"How are methods represented in the documented lightweight class model?",choices:["Methods are ordinary functions and receive self explicitly","Every class automatically starts a background thread","Methods must be written in HTML","The VM always dispatches a constructor automatically"],correct:0,explanation:"Class methods are ordinary functions. The instance is passed explicitly as the first argument; automatic receiver binding and constructor dispatch are not implied."},
+ {category:"native modules",prompt:"How do native modules integrate with greenServeFE?",choices:["They replace the parser for each import","They use the existing module.h and GSNativeAPI native-module ABI","They must embed a Python interpreter","They are loaded as browser extensions"],correct:1,explanation:"Native modules are shared libraries that expose the greenServeFE module entry point and use the existing GSNativeAPI ABI."},
+ {category:"construct module",prompt:"What is the construct module designed to do?",choices:["Build HTML documents and elements, escape values and compose page assets","Compile the Linux kernel","Manage GitHub credentials","Train a large language model on a GPU"],correct:0,explanation:"construct provides page/document, element, link, metadata, escaping, style, script and template-rendering helpers. Trusted raw body, CSS and JavaScript insertion points still require care."},
+ {category:"server module",prompt:"Which component should own HTTP routes and request handling in this website?",choices:["The browser's CSS stylesheet","The HTML template","The GSVE application using the native server module","A client-side radio button"],correct:2,explanation:"The GSVE application registers server routes and handles request data. The HTML file is a presentation shell used by the server."},
+ {category:"server module",prompt:"Which request properties are exposed by the server module?",choices:["Only a screenshot","Method, path, query, body, form, cookies, headers and route parameters","Only the browser's installed fonts","Only a database password"],correct:1,explanation:"The request object exposes structured request information including parsed query and form objects, cookies, headers and route parameters."},
+ {category:"native AI ecosystem",prompt:"Which namespaces are documented under the unified gs_brain module?",choices:["array, neural, optimizer, dataset, learn, autograd, checkpoint and cortex","html, css, dom and browser","router, socket, dns and tls only","audio, video, camera and display only"],correct:0,explanation:"gs_brain consolidates eight AI/ML subsystem namespaces into one native shared library. It is a staged CPU-first foundation, not full NumPy, PyTorch or scikit-learn parity."},
+ {category:"Dominex Macedon",prompt:"What is the grounded relationship between Dominex Macedon and this project?",choices:["The repository owner and publishing identity associated with the greenServeFE project","A third-party browser vendor","The name of a programming keyword","A database engine bundled into the VM"],correct:0,explanation:"The project repositories are published under the dominexmacedon-docs GitHub account, whose profile name is Dominex Macedon. This site sticks to that verifiable project identity rather than inventing personal biography."}
+];
 
-define download_state = {
-    ready: false,
-    code_file: CODE_LOCAL,
-    dataset_dir: DATASET_LOCAL,
-    code_downloaded: false,
-    dataset_files_downloaded: 0,
-    dataset_files: [],
-    errors: []
-};
-
-func html_escape(value) {
-    define s = str(value);
-    define out = "";
-    for (ch in s) {
-        if (ch == "&") { out = out + "&amp;"; }
-        else if (ch == "<") { out = out + "&lt;"; }
-        else if (ch == ">") { out = out + "&gt;"; }
-        else if (ch == "\"") { out = out + "&quot;"; }
-        else if (ch == "'") { out = out + "&#39;"; }
-        else { out = out + ch; }
-    }
-    return out;
+func html_text(value) {
+ define source = str(value);
+ define output = "";
+ for (ch in source) {
+  if (ch == "&") { output = output + "&amp;"; }
+  else if (ch == "<") { output = output + "&lt;"; }
+  else if (ch == ">") { output = output + "&gt;"; }
+  else { output = output + ch; }
+ }
+ return output;
 }
 
-func basename(path) {
-    define name = "";
-    for (ch in path) {
-        if (ch == "/") { name = ""; }
-        else { name = name + ch; }
-    }
-    return name;
+func render_layout(res, title, content) {
+ res.status(200);
+ res.render(TEMPLATE, {title:title,content:content});
 }
 
-func download_all() {
-    filesystem.mkdirs(DATA_DIR, 493);
-    filesystem.mkdirs(DATASET_LOCAL, 493);
-
-    # The JSONL file is fetched directly from the dataset repository via Hub resolve.
-    download_state.code_downloaded = huggingface.dataset_download(
-        CODE_REPO, REVISION, CODE_FILE, CODE_LOCAL
-    );
-    if (!download_state.code_downloaded) {
-        push(download_state.errors, "Could not download " + CODE_REPO + "/" + CODE_FILE);
-    }
-
-    # Enumerate and download every regular file in the companion dataset repository.
-    define tree = huggingface.dataset_files(DATASET_REPO, REVISION);
-    if (type(tree) == "array") {
-        for (entry in tree) {
-            if (type(entry) == "object" && entry.type == "file" &&
-                type(entry.path) == "string" && !contains(entry.path, "..")) {
-                define local_name = basename(entry.path);
-                if (len(local_name) > 0) {
-                    define local_path = DATASET_LOCAL + "/" + local_name;
-                    if (huggingface.dataset_download(
-                        DATASET_REPO, REVISION, entry.path, local_path
-                    )) {
-                        download_state.dataset_files_downloaded =
-                            download_state.dataset_files_downloaded + 1;
-                        push(download_state.dataset_files, local_path);
-                    } else {
-                        push(download_state.errors, "Download failed: " + entry.path);
-                    }
-                }
-            }
-        }
-    } else {
-        push(download_state.errors, "Could not list files in " + DATASET_REPO);
-    }
-
-    download_state.ready = download_state.code_downloaded &&
-        download_state.dataset_files_downloaded > 0;
-    return download_state;
+func topic_card(tag,title,description,href) {
+ return "<a class='topic-card' href='" + href + "'><span class='card-tag'>" + tag + "</span><h2>" + title + "</h2><p>" + description + "</p><span class='card-link'>Explore topic →</span></a>";
 }
 
-func render_jsonl_preview() {
-    define source = filesystem.read_text(CODE_LOCAL);
-    if (source == null) {
-        return "<p class='muted'>The JSONL file is not available for preview yet.</p>";
-    }
-    define output = "";
-    define line = "";
-    define count = 0;
-    for (ch in source) {
-        if (ch == "\\n") {
-            if (len(line) > 0 && count < 5 && gs_json.valid(line)) {
-                define record = gs_json.parse(line);
-                output = output + "<details><summary>Record " + str(count + 1) +
-                    "</summary><pre>" + html_escape(gs_json.stringify(record)) + "</pre></details>";
-                count = count + 1;
-            }
-            line = "";
-        } else if (ch != "\\r") {
-            line = line + ch;
-        }
-    }
-    if (len(line) > 0 && count < 5 && gs_json.valid(line)) {
-        output = output + "<details><summary>Record " + str(count + 1) +
-            "</summary><pre>" + html_escape(gs_json.stringify(gs_json.parse(line))) + "</pre></details>";
-    }
-    if (len(output) == 0) {
-        return "<p class='muted'>No valid JSONL records were found in the downloaded file.</p>";
-    }
-    return output;
+func render_home(req,res) {
+ define content =
+ "<section class='hero'><p class='eyebrow'>A server-led learning experience</p><h1>Understand the engine.<br><span>Explore the ecosystem.</span></h1><p class='hero-copy'>An interactive guide to greenServeFE, its language and virtual machine, native modules, HTTP server architecture, and the Dominex Macedon project identity.</p><div class='hero-actions'><a class='button button-primary' href='/quiz'>Take the multiple-choice quiz</a><a class='button button-secondary' href='/topics/greenservefe'>Explore the platform</a></div><div class='hero-note'><span class='live-dot'></span> All learning content, routes and quiz decisions are controlled by the GSVE server.</div></section>" +
+ "<section class='section-block'><div class='section-heading'><p class='eyebrow'>Learning paths</p><h2>Choose a subject</h2><p>Explore a topic first, then test your understanding with the quiz.</p></div><div class='topic-grid'>" +
+ topic_card("01 · Platform","greenServeFE","What the execution engine is, how it fits the greenServe language, and the architecture from source code to VM execution.","/topics/greenservefe") +
+ topic_card("02 · Runtime","Language and virtual machine","Core language features, bytecode, GSCode objects, frames, environments, control flow and execution.","/topics/vm") +
+ topic_card("03 · Extensibility","Native module ecosystem","The GSNativeAPI ABI, native shared libraries, utility modules, AI/ML foundations and verification status.","/topics/modules") +
+ topic_card("04 · Web runtime","Server architecture","Routes, request and response objects, templates, workers, deployment configuration and server ownership.","/topics/server") +
+ topic_card("05 · Project identity","Dominex Macedon","The public project identity, source repositories and how the greenServeFE build and test repositories relate.","/topics/dominex") +
+ "</div></section><section class='callout'><div><p class='eyebrow'>Check what you know</p><h2>12 questions. One clear learning path.</h2><p>Answer questions about the language, VM, native modules, server and project identity. The server checks each answer and returns an explanation.</p></div><a class='button button-primary' href='/quiz'>Begin quiz →</a></section>" +
+ "<section class='section-block'><div class='section-heading'><p class='eyebrow'>Architecture at a glance</p><h2>From source to response</h2></div><div class='pipeline'><div><span>01</span><strong>.gsve source</strong><small>Language program</small></div><b>→</b><div><span>02</span><strong>Compiler</strong><small>Builds GSCode bytecode</small></div><b>→</b><div><span>03</span><strong>VM</strong><small>Frames and operand stack</small></div><b>→</b><div><span>04</span><strong>Native modules</strong><small>Host capabilities</small></div><b>→</b><div><span>05</span><strong>HTTP response</strong><small>Server-rendered page</small></div></div></section>";
+ render_layout(res,"greenServeFE · Dominex Macedon",content);
 }
 
-func render_dataset_files() {
-    define output = "";
-    for (path in download_state.dataset_files) {
-        output = output + "<li><code>" + html_escape(path) + "</code></li>";
-    }
-    if (len(output) == 0) {
-        return "<li>No companion files downloaded.</li>";
-    }
-    return output;
+func render_topic(req,res,title,eyebrow,intro,points,takeaway) {
+ define items = "";
+ for (point in points) { items = items + "<li>" + html_text(point) + "</li>"; }
+ define content = "<section class='page-hero'><p class='eyebrow'>" + eyebrow + "</p><h1>" + title + "</h1><p class='hero-copy'>" + intro + "</p></section><section class='detail-layout'><article class='detail-panel'><p class='eyebrow'>Key concepts</p><ul class='detail-list'>" + items + "</ul></article><aside class='detail-aside'><p class='eyebrow'>Remember</p><p>" + takeaway + "</p><a class='text-link' href='/quiz'>Test this knowledge →</a></aside></section><div class='page-actions'><a class='button button-secondary' href='/'>Back to overview</a><a class='button button-primary' href='/quiz'>Take the quiz</a></div>";
+ render_layout(res,title + " · greenServeFE",content);
 }
 
-func render_home(req, res) {
-    define error_html = "";
-    for (message in download_state.errors) {
-        error_html = error_html + "<li>" + html_escape(message) + "</li>";
-    }
-
-    define status = "Dataset download completed.";
-    if (!download_state.ready) {
-        status = "The service is online. Use Refresh datasets to start or retry the Hub downloads.";
-    }
-
-    define code_download_status = "Not downloaded";
-    if (download_state.code_downloaded) {
-        code_download_status = "Downloaded";
-    }
-
-    define content =
-        "<section class=\"hero\">" +
-        "<p class=\"eyebrow\">greenServeFE · Hugging Face Hub</p>" +
-        "<h1>GreenServeFE datasets</h1>" +
-        "<p class=\"lead\">Both repositories are fetched by the server with the native Hugging Face module. The browser receives this rendered page; it does not contact Hugging Face directly.</p>" +
-        "<div class=\"status\"><strong>" + html_escape(status) + "</strong></div>" +
-        "<form action='/refresh' method='POST'><button type='submit'>Refresh datasets</button></form>" +
-        "<div class=\"grid\">" +
-        "<article><span class=\"label\">JSONL code file</span><h2>" + html_escape(CODE_FILE) + "</h2><p>Repository: " + html_escape(CODE_REPO) + "</p><p>Server path: <code>" + html_escape(CODE_LOCAL) + "</code></p><p>" + code_download_status + "</p></article>" +
-        "<article><span class=\"label\">Companion dataset</span><h2>" + html_escape(DATASET_REPO) + "</h2><p>Files downloaded: " + str(download_state.dataset_files_downloaded) + "</p><p>Server directory: <code>" + html_escape(DATASET_LOCAL) + "</code></p></article>" +
-        "</div>" +
-        "<h2>JSONL record preview</h2><p>The first five valid records are parsed on the server from the downloaded file.</p>" +
-        render_jsonl_preview() +
-        "<h2>Companion dataset files loaded</h2><ul>" + render_dataset_files() + "</ul>";
-    if (len(download_state.errors) > 0) {
-        content = content + "<h2>Download messages</h2><ul class=\"errors\">" + error_html + "</ul>";
-    }
-    content = content +
-        "<p class=\"links\"><a href=\"https://huggingface.co/datasets/" + CODE_REPO + "\">Open JSONL dataset</a> · <a href=\"https://huggingface.co/datasets/" + DATASET_REPO + "\">Open companion dataset</a></p>" +
-        "<p class=\"foot\">Revision: " + REVISION + " · downloaded on request</p></section>";
-
-    res.status(200);
-    res.render(TEMPLATE, {title: "GreenServeFE datasets", content: content});
+func topic_greenservefe(req,res) {
+ render_topic(req,res,"greenServeFE","01 · Platform overview","greenServeFE means greenServe Fast Execution. It is the VM-based execution engine for the greenServe language. It keeps the language frontend model while replacing recursive AST evaluation with compiled bytecode and an explicit virtual machine.",[
+ "Source programs use the .gsve file extension.",
+ "The frontend consists of a lexer and parser that build an abstract syntax tree.",
+ "A compiler translates the parsed program into GSCode bytecode.",
+ "The virtual machine executes the instruction stream using frames, an operand stack and lexical environments.",
+ "The project is an independent implementation inspired by general virtual-machine concepts such as code objects, instruction streams, constants, names, frames and opcode dispatch.",
+ "Native modules extend the runtime through the existing GSNativeAPI ABI without requiring every capability to become a language keyword."
+ ],"greenServeFE is both a language execution runtime and a platform that can be extended with native modules. The VM and module ABI are separate layers.");
 }
 
-func refresh_page(req, res) {
-    download_all();
-    res.redirect("/");
+func topic_vm(req,res) {
+ render_topic(req,res,"Language and virtual machine","02 · Runtime internals","The greenServeFE runtime compiles the existing greenServe language frontend into bytecode. The VM uses explicit execution state rather than recursively evaluating every AST node.",[
+ "GSCode contains instructions, constants, names, child function code objects and parameter metadata.",
+ "Each instruction stores an opcode, an integer argument and its source line.",
+ "A frame tracks the instruction pointer, code object, operand-stack base and lexical environment.",
+ "Supported language values include numbers, strings, booleans, null, arrays and objects.",
+ "The documented control flow includes if/else, while, for/in, break and continue.",
+ "Functions support recursion and captured lexical environments.",
+ "The lightweight class model supports default fields, methods, inheritance, instance creation and instanceof checks. Methods receive self explicitly.",
+ "Logical && and || use short-circuit evaluation.",
+ "Built-ins include print, show, interact, len, str, num, type, range, push, pop, keys, values, contains, clone, merge, has, class, new and instanceof.",
+ "The runtime includes bytecode disassembly, execution tracing and a VM profiler."
+ ],"The VM is the execution authority. A native module supplies additional functions through the ABI; it does not redefine the core language syntax.");
 }
 
-func status_api(req, res) {
-    res.json({
-        ok: download_state.ready,
-        code_downloaded: download_state.code_downloaded,
-        dataset_files_downloaded: download_state.dataset_files_downloaded,
-        code_file: CODE_LOCAL,
-        dataset_directory: DATASET_LOCAL,
-        errors: download_state.errors
-    });
+func topic_modules(req,res) {
+ render_topic(req,res,"Native module ecosystem","03 · Extensibility","Native modules are Linux shared libraries that expose functions to greenServeFE through module.h and the GSNativeAPI ABI. The language, compiler, VM and ABI are designed to remain stable while capabilities are added as independent modules.",[
+ "A native module exports greenServeFE_module_init and receives the native API table.",
+ "The construct module builds HTML documents, elements, links, metadata and rendered templates. It escapes text and validates an allowlist of elements and attributes.",
+ "The server module provides HTTP routing, request and response helpers, templates, JSON responses, file delivery, cookies, TLS options and a prefork worker pool.",
+ "Utility modules documented by the build project include gs_string, gs_json, gs_path, gs_time, gs_random, gs_uuid, gs_validate, gs_env, gs_hash, gs_base64, gs_math, gs_csv, gs_url and gs_file.",
+ "Additional module families include gs_http, gs_crypto, gs_db, gs_log and gs_form.",
+ "The unified gs_brain module groups array, neural, optimizer, dataset, learn, autograd, checkpoint and cortex APIs.",
+ "Native modules are built as shared objects and installed in a directory searched by the VM module loader.",
+ "Many module workflows are manually triggered. A successful compile or package job is not the same as runtime or numerical conformance verification.",
+ "The AI/ML ecosystem is CPU-first and staged. The project documentation explicitly avoids claiming full NumPy, PyTorch or scikit-learn parity."
+ ],"Treat module documentation as an API contract and check its verification status. A module existing in source or a workflow does not automatically mean every feature is production-verified.");
 }
 
-func refresh_api(req, res) {
-    define refreshed = download_all();
-    res.json({
-        ok: refreshed.ready,
-        code_downloaded: refreshed.code_downloaded,
-        dataset_files_downloaded: refreshed.dataset_files_downloaded,
-        errors: refreshed.errors
-    });
+func topic_server(req,res) {
+ render_topic(req,res,"Server architecture","04 · HTTP runtime","The native server module is the HTTP boundary. GSVE registers routes and decides what each request means; the server module accepts requests, creates request and response objects, invokes the handlers and sends the response.",[
+ "Routes are registered in GSVE with server.get, server.post and the other supported HTTP method helpers.",
+ "Handlers receive req and res objects. Request data includes method, path, queryString, query, body, bodySize, form, cookies, headers, contentType and route params.",
+ "Responses can send HTML, text, JSON, redirects, files and downloads, and can set status, headers and cookies.",
+ "The server supports template rendering with res.render(template_path, data). The template is a presentation shell; route and business logic stay in GSVE.",
+ "server.serve(root, port, options) starts the listener. The host can be set to 0.0.0.0 for container deployment.",
+ "The documented server runtime includes a prefork worker pool, keep-alive handling, gzip compression, configurable backlog and request timeouts.",
+ "Worker count and request limits should be tuned to the deployment CPU and memory limits.",
+ "This site reads the deployment PORT environment variable through the system module and validates the numeric port before starting the listener."
+ ],"The server is the controller. The browser submits choices and receives rendered responses; it does not decide which answers are correct or own the quiz data.");
 }
 
-# Register routes before any network downloads. The listener becomes healthy
-# immediately; downloads run only when the refresh route is requested.
-server.get("/", render_home);
-server.get("/api/status", status_api);
-server.post("/refresh", refresh_page);
-server.post("/api/refresh", refresh_api);
+func topic_dominex(req,res) {
+ define content = "<section class='page-hero'><p class='eyebrow'>05 · Project identity</p><h1>Dominex Macedon</h1><p class='hero-copy'>Dominex Macedon is the public project identity associated with the greenServeFE repositories. The GitHub account dominexmacedon-docs publishes the build documentation and this interactive test application.</p></section>" +
+ "<section class='identity-grid'><article class='detail-panel'><p class='eyebrow'>Project source</p><h2>greenServeFE-build</h2><p>The build repository documents the language runtime, VM, module ABI, native modules, examples and engineering roadmap.</p><a class='button button-secondary' href='https://github.com/dominexmacedon-docs/greenServeFE-build' target='_blank' rel='noopener'>Open build repository ↗</a></article><article class='detail-panel'><p class='eyebrow'>Interactive application</p><h2>greenServeFE-test</h2><p>This repository contains the server-controlled learning website. The GSVE application owns routes, content, question data, answer validation and scoring.</p><a class='button button-secondary' href='https://github.com/dominexmacedon-docs/greenServeFE-test' target='_blank' rel='noopener'>Open test repository ↗</a></article></section>" +
+ "<section class='detail-panel identity-note'><p class='eyebrow'>Editorial standard</p><h2>Project facts, not invented biography</h2><p>This page describes the verifiable relationship between the public GitHub identity and the software repositories. It does not assume personal history, credentials, employment or achievements that are not documented in the project sources.</p></section><div class='page-actions'><a class='button button-secondary' href='/'>Back to overview</a><a class='button button-primary' href='/quiz'>Take the quiz</a></div>";
+ render_layout(res,"Dominex Macedon · Project identity",content);
+}
+
+func render_quiz(req,res) {
+ define step = 0;
+ define score = 0;
+ if (type(req.query.step) == "string") { step = num(req.query.step); }
+ if (type(req.query.score) == "string") { score = num(req.query.score); }
+ if (step < 0 || step >= len(QUESTIONS)) { step = 0; score = 0; }
+ if (score < 0 || score > step) { score = 0; }
+ define question = QUESTIONS[step];
+ define choices_html = "";
+ define choice_index = 0;
+ for (choice in question.choices) {
+  choices_html = choices_html + "<label class='answer-choice'><input type='radio' name='answer' value='" + str(choice_index) + "' required><span class='choice-letter'>" + str(choice_index + 1) + "</span><span class='choice-copy'>" + html_text(choice) + "</span></label>";
+  choice_index = choice_index + 1;
+ }
+ define progress = ((step + 1) * 100) / len(QUESTIONS);
+ define content = "<section class='quiz-top'><p class='eyebrow'>Knowledge check · " + html_text(question.category) + "</p><div class='quiz-count'>Question <strong>" + str(step + 1) + "</strong> of " + str(len(QUESTIONS)) + "</div></section><div class='progress-track'><span style='width:" + str(progress) + "%'></span></div><section class='quiz-panel'><p class='eyebrow'>Choose one answer</p><h1>" + html_text(question.prompt) + "</h1><form action='/answer' method='POST'><input type='hidden' name='step' value='" + str(step) + "'><input type='hidden' name='score' value='" + str(score) + "'><fieldset class='answer-list'><legend class='sr-only'>Answer choices</legend>" + choices_html + "</fieldset><div class='quiz-actions'><a class='text-link' href='/'>Exit quiz</a><button class='button button-primary' type='submit'>Check answer and continue →</button></div></form></section><p class='quiz-footnote'>Your selection is submitted to the GSVE server. The server checks the answer and calculates the score.</p>";
+ render_layout(res,"Question " + str(step + 1) + " · greenServeFE quiz",content);
+}
+
+func submit_answer(req,res) {
+ if (type(req.form.step) != "string" || type(req.form.score) != "string" || type(req.form.answer) != "string") {
+  res.redirect("/quiz"); return;
+ }
+ define step = num(req.form.step);
+ define score = num(req.form.score);
+ define answer = num(req.form.answer);
+ if (step < 0 || step >= len(QUESTIONS) || answer < 0 || answer > 3 || score < 0 || score > step) {
+  res.redirect("/quiz"); return;
+ }
+ define question = QUESTIONS[step];
+ if (answer == question.correct) { score = score + 1; }
+ define next_step = step + 1;
+ if (next_step >= len(QUESTIONS)) {
+  res.redirect("/results?score=" + str(score)); return;
+ }
+ res.redirect("/quiz?step=" + str(next_step) + "&score=" + str(score));
+}
+
+func render_results(req,res) {
+ define score = 0;
+ if (type(req.query.score) == "string") { score = num(req.query.score); }
+ if (score < 0) { score = 0; }
+ if (score > len(QUESTIONS)) { score = len(QUESTIONS); }
+ define percent = (score * 100) / len(QUESTIONS);
+ define message = "Keep exploring. Review the topic pages and try again.";
+ if (percent >= 85) { message = "Excellent work. You have a strong grasp of the documented platform."; }
+ else if (percent >= 60) { message = "Good progress. Review the explanations below to strengthen your understanding."; }
+ define review = "";
+ define number = 1;
+ for (question in QUESTIONS) {
+  define correct_choice = question.choices[question.correct];
+  review = review + "<article class='review-item'><span class='review-number'>" + str(number) + "</span><div><p class='eyebrow'>" + html_text(question.category) + "</p><h3>" + html_text(question.prompt) + "</h3><p><strong>Correct answer:</strong> " + html_text(correct_choice) + "</p><p class='review-explanation'>" + html_text(question.explanation) + "</p></div></article>";
+  number = number + 1;
+ }
+ define content = "<section class='result-hero'><p class='eyebrow'>Quiz complete</p><h1>Your result</h1><div class='score-line'><strong>" + str(score) + "</strong><span> / " + str(len(QUESTIONS)) + "</span></div><div class='result-track'><span style='width:" + str(percent) + "%'></span></div><p class='result-message'>" + message + "</p><p class='result-percent'>" + str(percent) + "% correct</p><div class='hero-actions'><a class='button button-primary' href='/quiz'>Try again</a><a class='button button-secondary' href='/'>Explore topics</a></div></section><section class='section-block'><div class='section-heading'><p class='eyebrow'>Answer guide</p><h2>Review every explanation</h2><p>Use these explanations to revisit the concepts covered in the quiz.</p></div><div class='review-list'>" + review + "</div></section>";
+ render_layout(res,"Quiz results · greenServeFE",content);
+}
+
+func status_api(req,res) {
+ res.json({ok:true,application:"greenServeFE and Dominex Macedon learning site",controller:"GSVE server",template:TEMPLATE,question_count:len(QUESTIONS),server:server.info()});
+}
+func health_api(req,res) {
+ res.json({ok:true,service:"greenServeFE-learning-site"});
+}
+
+server.get("/",render_home);
+server.get("/topics/greenservefe",topic_greenservefe);
+server.get("/topics/vm",topic_vm);
+server.get("/topics/modules",topic_modules);
+server.get("/topics/server",topic_server);
+server.get("/topics/dominex",topic_dominex);
+server.get("/quiz",render_quiz);
+server.post("/answer",submit_answer);
+server.get("/results",render_results);
+server.get("/api/status",status_api);
+server.get("/health",health_api);
+
 define listen_port = 3000;
 define port_text = system.env_get("PORT");
 if (type(port_text) == "string" && len(port_text) > 0) {
-    define requested_port = num(port_text);
-    if (requested_port >= 1 && requested_port <= 65535) {
-        listen_port = requested_port;
-    }
+ define requested_port = num(port_text);
+ if (requested_port >= 1 && requested_port <= 65535) { listen_port = requested_port; }
 }
-print("greenServeFE HTTP listener starting on 0.0.0.0:" + str(listen_port));
-server.serve(".", listen_port, {
-    index: TEMPLATE,
-    static: false,
-    cors: true,
-    host: "0.0.0.0",
-    backlog: 128
-});
+print("greenServeFE learning site listening on 0.0.0.0:" + str(listen_port));
+server.serve(".",listen_port,{index:TEMPLATE,static:false,host:"0.0.0.0",workers:4,backlog:128,max_body_size:65536,request_timeout:20,max_keep_alive_requests:200});
