@@ -21,6 +21,7 @@ define download_state = {
     dataset_dir: DATASET_LOCAL,
     code_downloaded: false,
     dataset_files_downloaded: 0,
+    dataset_files: [],
     errors: []
 };
 
@@ -73,6 +74,7 @@ func download_all() {
                     )) {
                         download_state.dataset_files_downloaded =
                             download_state.dataset_files_downloaded + 1;
+                        push(download_state.dataset_files, local_path);
                     } else {
                         push(download_state.errors, "Download failed: " + entry.path);
                     }
@@ -86,6 +88,48 @@ func download_all() {
     download_state.ready = download_state.code_downloaded &&
         download_state.dataset_files_downloaded > 0;
     return download_state;
+}
+
+func render_jsonl_preview() {
+    define source = filesystem.read_text(CODE_LOCAL);
+    if (source == null) {
+        return "<p class=\\"muted\\">The JSONL file is not available for preview yet.</p>";
+    }
+    define output = "";
+    define line = "";
+    define count = 0;
+    for (ch in source) {
+        if (ch == "\\n") {
+            if (len(line) > 0 && count < 5 && gs_json.valid(line)) {
+                define record = gs_json.parse(line);
+                output = output + "<details><summary>Record " + str(count + 1) +
+                    "</summary><pre>" + html_escape(gs_json.stringify(record)) + "</pre></details>";
+                count = count + 1;
+            }
+            line = "";
+        } else if (ch != "\\r") {
+            line = line + ch;
+        }
+    }
+    if (len(line) > 0 && count < 5 && gs_json.valid(line)) {
+        output = output + "<details><summary>Record " + str(count + 1) +
+            "</summary><pre>" + html_escape(gs_json.stringify(gs_json.parse(line))) + "</pre></details>";
+    }
+    if (len(output) == 0) {
+        return "<p class=\\"muted\\">No valid JSONL records were found in the downloaded file.</p>";
+    }
+    return output;
+}
+
+func render_dataset_files() {
+    define output = "";
+    for (path in download_state.dataset_files) {
+        output = output + "<li><code>" + html_escape(path) + "</code></li>";
+    }
+    if (len(output) == 0) {
+        return "<li>No companion files downloaded.</li>";
+    }
+    return output;
 }
 
 func render_home(req, res) {
@@ -108,7 +152,10 @@ func render_home(req, res) {
         "<div class=\"grid\">" +
         "<article><span class=\"label\">JSONL code file</span><h2>" + html_escape(CODE_FILE) + "</h2><p>Repository: " + html_escape(CODE_REPO) + "</p><p>Server path: <code>" + html_escape(CODE_LOCAL) + "</code></p><p>" + (download_state.code_downloaded ? "Downloaded" : "Not downloaded") + "</p></article>" +
         "<article><span class=\"label\">Companion dataset</span><h2>" + html_escape(DATASET_REPO) + "</h2><p>Files downloaded: " + str(download_state.dataset_files_downloaded) + "</p><p>Server directory: <code>" + html_escape(DATASET_LOCAL) + "</code></p></article>" +
-        "</div>";
+        "</div>" +
+        "<h2>JSONL record preview</h2><p>The first five valid records are parsed on the server from the downloaded file.</p>" +
+        render_jsonl_preview() +
+        "<h2>Companion dataset files loaded</h2><ul>" + render_dataset_files() + "</ul>";
     if (len(download_state.errors) > 0) {
         content = content + "<h2>Download messages</h2><ul class=\"errors\">" + error_html + "</ul>";
     }
