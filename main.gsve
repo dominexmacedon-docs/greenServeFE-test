@@ -93,7 +93,7 @@ func download_all() {
 func render_jsonl_preview() {
     define source = filesystem.read_text(CODE_LOCAL);
     if (source == null) {
-        return "<p class=\\"muted\\">The JSONL file is not available for preview yet.</p>";
+        return "<p class='muted'>The JSONL file is not available for preview yet.</p>";
     }
     define output = "";
     define line = "";
@@ -116,7 +116,7 @@ func render_jsonl_preview() {
             "</summary><pre>" + html_escape(gs_json.stringify(gs_json.parse(line))) + "</pre></details>";
     }
     if (len(output) == 0) {
-        return "<p class=\\"muted\\">No valid JSONL records were found in the downloaded file.</p>";
+        return "<p class='muted'>No valid JSONL records were found in the downloaded file.</p>";
     }
     return output;
 }
@@ -143,6 +143,11 @@ func render_home(req, res) {
         status = "The service started, but one or more Hub downloads need attention.";
     }
 
+    define code_download_status = "Not downloaded";
+    if (download_state.code_downloaded) {
+        code_download_status = "Downloaded";
+    }
+
     define content =
         "<section class=\"hero\">" +
         "<p class=\"eyebrow\">greenServeFE · Hugging Face Hub</p>" +
@@ -150,7 +155,7 @@ func render_home(req, res) {
         "<p class=\"lead\">Both repositories are fetched by the server with the native Hugging Face module. The browser receives this rendered page; it does not contact Hugging Face directly.</p>" +
         "<div class=\"status\"><strong>" + html_escape(status) + "</strong></div>" +
         "<div class=\"grid\">" +
-        "<article><span class=\"label\">JSONL code file</span><h2>" + html_escape(CODE_FILE) + "</h2><p>Repository: " + html_escape(CODE_REPO) + "</p><p>Server path: <code>" + html_escape(CODE_LOCAL) + "</code></p><p>" + (download_state.code_downloaded ? "Downloaded" : "Not downloaded") + "</p></article>" +
+        "<article><span class=\"label\">JSONL code file</span><h2>" + html_escape(CODE_FILE) + "</h2><p>Repository: " + html_escape(CODE_REPO) + "</p><p>Server path: <code>" + html_escape(CODE_LOCAL) + "</code></p><p>" + code_download_status + "</p></article>" +
         "<article><span class=\"label\">Companion dataset</span><h2>" + html_escape(DATASET_REPO) + "</h2><p>Files downloaded: " + str(download_state.dataset_files_downloaded) + "</p><p>Server directory: <code>" + html_escape(DATASET_LOCAL) + "</code></p></article>" +
         "</div>" +
         "<h2>JSONL record preview</h2><p>The first five valid records are parsed on the server from the downloaded file.</p>" +
