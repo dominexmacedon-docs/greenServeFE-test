@@ -60,8 +60,19 @@ WORKDIR /app
 COPY . .
 RUN chmod +x /app/start.sh
 
-# Confirm the application entry point and server template were copied.
-RUN test -s /app/main.gsve && test -s /app/index.html
+# Confirm the application starts listening on the deployment-provided PORT.
+RUN test -s /app/main.gsve && test -s /app/index.html \
+    && set -e; \
+    PORT=18080 greenServeFE /app/main.gsve >/tmp/greenservefe-smoke.log 2>&1 & app_pid=$!; \
+    trap 'kill "$app_pid" 2>/dev/null || true' EXIT; \
+    for attempt in $(seq 1 20); do \
+        if curl --silent --fail http://127.0.0.1:18080/api/status >/dev/null; then break; fi; \
+        sleep 1; \
+    done; \
+    curl --silent --show-error --fail http://127.0.0.1:18080/ | grep -q 'GreenServeFE datasets'; \
+    kill "$app_pid" 2>/dev/null || true; \
+    wait "$app_pid" 2>/dev/null || true; \
+    trap - EXIT
 
 EXPOSE 3000
 CMD ["/app/start.sh"]
