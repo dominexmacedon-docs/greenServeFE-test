@@ -1,3 +1,0 @@
-# Full lesson runner. Requires optional native modules used by the module lessons.
-import "lessons/catalog.gsve";
-catalog.run_all();
