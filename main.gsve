@@ -39,9 +39,12 @@ func html_escape(value) {
 }
 
 func basename(path) {
-    define parts = split(path, "/");
-    if (len(parts) == 0) { return path; }
-    return parts[len(parts) - 1];
+    define name = "";
+    for (ch in path) {
+        if (ch == "/") { name = ""; }
+        else { name = name + ch; }
+    }
+    return name;
 }
 
 func download_all() {
@@ -145,7 +148,7 @@ server.get("/api/status", status_api);
 server.post("/api/refresh", refresh_api);
 server.serve(".", 3000, {
     index: TEMPLATE,
-    static: true,
+    static: false,
     cors: true,
     host: "0.0.0.0",
     backlog: 128
