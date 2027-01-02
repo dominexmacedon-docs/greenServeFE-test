@@ -154,7 +154,7 @@ func render_home(req, res) {
         "<h1>GreenServeFE datasets</h1>" +
         "<p class=\"lead\">Both repositories are fetched by the server with the native Hugging Face module. The browser receives this rendered page; it does not contact Hugging Face directly.</p>" +
         "<div class=\"status\"><strong>" + html_escape(status) + "</strong></div>" +
-        "<p><a href='/refresh'>Refresh datasets</a></p>" +
+        "<form action='/refresh' method='POST'><button type='submit'>Refresh datasets</button></form>" +
         "<div class=\"grid\">" +
         "<article><span class=\"label\">JSONL code file</span><h2>" + html_escape(CODE_FILE) + "</h2><p>Repository: " + html_escape(CODE_REPO) + "</p><p>Server path: <code>" + html_escape(CODE_LOCAL) + "</code></p><p>" + code_download_status + "</p></article>" +
         "<article><span class=\"label\">Companion dataset</span><h2>" + html_escape(DATASET_REPO) + "</h2><p>Files downloaded: " + str(download_state.dataset_files_downloaded) + "</p><p>Server directory: <code>" + html_escape(DATASET_LOCAL) + "</code></p></article>" +
@@ -203,7 +203,7 @@ func refresh_api(req, res) {
 # immediately; downloads run only when the refresh route is requested.
 server.get("/", render_home);
 server.get("/api/status", status_api);
-server.get("/refresh", refresh_page);
+server.post("/refresh", refresh_page);
 server.post("/api/refresh", refresh_api);
 define listen_port = 3000;
 define port_text = system.env_get("PORT");
