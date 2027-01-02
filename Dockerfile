@@ -61,8 +61,9 @@ COPY . .
 RUN chmod +x /app/start.sh
 
 # Confirm the application starts listening on the deployment-provided PORT.
-RUN test -s /app/main.gsve && test -s /app/index.html \
-    && set -e; \
+RUN set -e; \
+    test -s /app/main.gsve; \
+    test -s /app/index.html; \
     PORT=18080 greenServeFE /app/main.gsve >/tmp/greenservefe-smoke.log 2>&1 & app_pid=$!; \
     trap 'kill "$app_pid" 2>/dev/null || true' EXIT; \
     for attempt in $(seq 1 20); do \
