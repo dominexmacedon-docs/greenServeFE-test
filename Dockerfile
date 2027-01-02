@@ -22,15 +22,18 @@ RUN apt-get update \
         libcurl4-openssl-dev libssl-dev zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
-# Install the runtime and all native modules imported by the application.
+# Install the runtime and each native module explicitly.
 RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installer-v1.0.4/install.sh | tr -d '\r' | bash \
     && command -v one \
     && mkdir -p /usr/local/lib/modules \
-    && one install greenServeFE server \
+    && one install greenServeFE \
     && greenServeFE --version \
-    && test -s /usr/local/lib/modules/server.so \
+    && one install huggingface \
+    && test -s /usr/local/lib/modules/huggingface.so \
     && one install gs_json \
     && test -s /usr/local/lib/modules/gs_json.so \
+    && one install server \
+    && test -s /usr/local/lib/modules/server.so \
     && one install filesystem \
     && test -s /usr/local/lib/modules/filesystem.so \
     && one install system \
@@ -38,26 +41,25 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && one install gs_time \
     && test -s /usr/local/lib/modules/gs_time.so \
     && one install gs_math \
-    && test -s /usr/local/lib/modules/gs_math.so \
-    && one install huggingface
+    && test -s /usr/local/lib/modules/gs_math.so
 
 COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-compat.so
 ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
 
-# Verify native modules required by the app are loadable in the image.
-RUN printf 'import gs_json;\nprint(gs_json.parse("{\\\"ok\\\":true}").ok);\n' > /tmp/gs-json-install-check.gsve \
+# Verify the native modules used by main.gsve can be loaded.
+RUN printf 'import gs_json;\nprint(gs_json.parse("{\\\\"ok\\\\":true}").ok);\n' > /tmp/gs-json-install-check.gsve \
     && greenServeFE /tmp/gs-json-install-check.gsve | grep -qx 'true' \
-    && printf 'import gs_math;\nprint(gs_math.floor(1.5));\n' > /tmp/gs-math-install-check.gsve \
-    && greenServeFE /tmp/gs-math-install-check.gsve | grep -qx '1' \
     && printf 'import huggingface;\nprint(huggingface.module_info().name);\n' > /tmp/huggingface-install-check.gsve \
-    && greenServeFE /tmp/huggingface-install-check.gsve | grep -qx 'huggingface'
+    && greenServeFE /tmp/huggingface-install-check.gsve | grep -qx 'huggingface' \
+    && printf 'import server;\nprint(server.info().version != null);\n' > /tmp/server-install-check.gsve \
+    && greenServeFE /tmp/server-install-check.gsve | grep -qx 'true'
 
 WORKDIR /app
 COPY . .
 RUN chmod +x /app/start.sh
 
-# Compile/import the application-side GSVE loader after the repository files are copied.
-RUN greenServeFE /app/huggingface_dataset.gsve
+# Compile/import-check the application entry point during image build.
+RUN greenServeFE /app/main.gsve
 
 EXPOSE 3000
 CMD ["/app/start.sh"]
