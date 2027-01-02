@@ -164,7 +164,7 @@ func render_home(req, res) {
         "<p class=\"foot\">Revision: " + REVISION + " · downloaded at server startup</p></section>";
 
     res.status(200);
-    res.html(server.render(TEMPLATE, {title: "GreenServeFE datasets", content: content}));
+    res.render(TEMPLATE, {title: "GreenServeFE datasets", content: content});
 }
 
 func status_api(req, res) {
