@@ -37,7 +37,7 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && one install system \
     && test -s /usr/local/lib/modules/system.so \
     && one install huggingface \
-    && test -s /usr/local/lib/modules/huggingface.so \
+    && { test -s /usr/local/lib/modules/huggingface.so || test -s /usr/local/lib/modules/huggingface; } \
     && one install gs_time \
     && test -s /usr/local/lib/modules/gs_time.so \
     && one install gs_math \
