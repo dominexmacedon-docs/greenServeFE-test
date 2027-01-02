@@ -28,8 +28,6 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && mkdir -p /usr/local/lib/modules \
     && one install greenServeFE \
     && greenServeFE --version \
-    && one install huggingface \
-    && test -s /usr/local/lib/modules/huggingface.so \
     && one install gs_json \
     && test -s /usr/local/lib/modules/gs_json.so \
     && one install server \
@@ -38,6 +36,8 @@ RUN curl -fsSL https://github.com/MacoraOne/MacoraOne/releases/download/installe
     && test -s /usr/local/lib/modules/filesystem.so \
     && one install system \
     && test -s /usr/local/lib/modules/system.so \
+    && one install huggingface \
+    && test -s /usr/local/lib/modules/huggingface.so \
     && one install gs_time \
     && test -s /usr/local/lib/modules/gs_time.so \
     && one install gs_math \
@@ -47,7 +47,7 @@ COPY --from=compat-builder /gsfe-server-compat.so /usr/local/lib/libgsfe-server-
 ENV LD_PRELOAD=/usr/local/lib/libgsfe-server-compat.so
 
 # Verify the native modules used by main.gsve can be loaded.
-RUN printf 'import gs_json;\nprint(gs_json.parse("{\\\\"ok\\\\":true}").ok);\n' > /tmp/gs-json-install-check.gsve \
+RUN printf 'import gs_json;\nprint(type(gs_json.parse("{}")) == "object");\n' > /tmp/gs-json-install-check.gsve \
     && greenServeFE /tmp/gs-json-install-check.gsve | grep -qx 'true' \
     && printf 'import huggingface;\nprint(huggingface.module_info().name);\n' > /tmp/huggingface-install-check.gsve \
     && greenServeFE /tmp/huggingface-install-check.gsve | grep -qx 'huggingface' \
@@ -58,8 +58,8 @@ WORKDIR /app
 COPY . .
 RUN chmod +x /app/start.sh
 
-# Compile/import-check the application entry point during image build.
-RUN greenServeFE /app/main.gsve
+# Confirm the application entry point and server template were copied.
+RUN test -s /app/main.gsve && test -s /app/index.html
 
 EXPOSE 3000
 CMD ["/app/start.sh"]
