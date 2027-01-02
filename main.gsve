@@ -140,7 +140,7 @@ func render_home(req, res) {
 
     define status = "Dataset download completed.";
     if (!download_state.ready) {
-        status = "The service started, but one or more Hub downloads need attention.";
+        status = "The service is online. Use Refresh datasets to start or retry the Hub downloads.";
     }
 
     define code_download_status = "Not downloaded";
@@ -154,6 +154,7 @@ func render_home(req, res) {
         "<h1>GreenServeFE datasets</h1>" +
         "<p class=\"lead\">Both repositories are fetched by the server with the native Hugging Face module. The browser receives this rendered page; it does not contact Hugging Face directly.</p>" +
         "<div class=\"status\"><strong>" + html_escape(status) + "</strong></div>" +
+        "<p><a href='/refresh'>Refresh datasets</a></p>" +
         "<div class=\"grid\">" +
         "<article><span class=\"label\">JSONL code file</span><h2>" + html_escape(CODE_FILE) + "</h2><p>Repository: " + html_escape(CODE_REPO) + "</p><p>Server path: <code>" + html_escape(CODE_LOCAL) + "</code></p><p>" + code_download_status + "</p></article>" +
         "<article><span class=\"label\">Companion dataset</span><h2>" + html_escape(DATASET_REPO) + "</h2><p>Files downloaded: " + str(download_state.dataset_files_downloaded) + "</p><p>Server directory: <code>" + html_escape(DATASET_LOCAL) + "</code></p></article>" +
@@ -166,10 +167,15 @@ func render_home(req, res) {
     }
     content = content +
         "<p class=\"links\"><a href=\"https://huggingface.co/datasets/" + CODE_REPO + "\">Open JSONL dataset</a> · <a href=\"https://huggingface.co/datasets/" + DATASET_REPO + "\">Open companion dataset</a></p>" +
-        "<p class=\"foot\">Revision: " + REVISION + " · downloaded at server startup</p></section>";
+        "<p class=\"foot\">Revision: " + REVISION + " · downloaded on request</p></section>";
 
     res.status(200);
     res.render(TEMPLATE, {title: "GreenServeFE datasets", content: content});
+}
+
+func refresh_page(req, res) {
+    download_all();
+    res.redirect("/");
 }
 
 func status_api(req, res) {
@@ -193,12 +199,22 @@ func refresh_api(req, res) {
     });
 }
 
-# Download once during process startup, then serve the rendered HTML template.
-download_all();
+# Register routes before any network downloads. The listener becomes healthy
+# immediately; downloads run only when the refresh route is requested.
 server.get("/", render_home);
 server.get("/api/status", status_api);
+server.get("/refresh", refresh_page);
 server.post("/api/refresh", refresh_api);
-server.serve(".", 3000, {
+define listen_port = 3000;
+define port_text = system.env_get("PORT");
+if (type(port_text) == "string" && len(port_text) > 0) {
+    define requested_port = num(port_text);
+    if (requested_port >= 1 && requested_port <= 65535) {
+        listen_port = requested_port;
+    }
+}
+print("greenServeFE HTTP listener starting on 0.0.0.0:" + str(listen_port));
+server.serve(".", listen_port, {
     index: TEMPLATE,
     static: false,
     cors: true,
