@@ -58,6 +58,7 @@ RUN set -e; \
     curl --silent --show-error --fail http://127.0.0.1:18080/ | grep -q 'Understand the engine'; \
     curl --silent --show-error --fail http://127.0.0.1:18080/api/status | grep -q 'greenServeFE and Dominex Macedon learning site'; \
     curl --silent --show-error --fail http://127.0.0.1:18080/quiz | grep -q 'What is greenServeFE'; \
+    curl --silent --show-error --fail --location --data 'step=0&score=0&answer=0' http://127.0.0.1:18080/answer | grep -q 'Which sequence describes the documented greenServeFE execution pipeline'; \
     kill "$app_pid" 2>/dev/null || true; \
     wait "$app_pid" 2>/dev/null || true; \
     trap - EXIT
