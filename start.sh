@@ -2,4 +2,4 @@
 set -euo pipefail
 
 cd /app
-exec greenServeFE multiple_choice.gsve
+exec greenServeFE main.gsve
