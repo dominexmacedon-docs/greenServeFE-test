@@ -1,0 +1,152 @@
+# GreenServeFE Hugging Face dataset service.
+# Uses the installed huggingface package for all Hub operations and server for HTTP.
+import server;
+import huggingface;
+import filesystem;
+import system;
+import gs_json;
+
+define CODE_REPO = "dominexmacedon/greenServeFE";
+define DATASET_REPO = "dominexmacedon/greenServeFE-dataset";
+define REVISION = "main";
+define CODE_FILE = "greenServeFE-codes.jsonl";
+define DATA_DIR = "/app/data/huggingface";
+define CODE_LOCAL = DATA_DIR + "/" + CODE_FILE;
+define DATASET_LOCAL = DATA_DIR + "/greenServeFE-dataset";
+define TEMPLATE = "index.html";
+
+define download_state = {
+    ready: false,
+    code_file: CODE_LOCAL,
+    dataset_dir: DATASET_LOCAL,
+    code_downloaded: false,
+    dataset_files_downloaded: 0,
+    errors: []
+};
+
+func html_escape(value) {
+    define s = str(value);
+    define out = "";
+    for (ch in s) {
+        if (ch == "&") { out = out + "&amp;"; }
+        else if (ch == "<") { out = out + "&lt;"; }
+        else if (ch == ">") { out = out + "&gt;"; }
+        else if (ch == "\"") { out = out + "&quot;"; }
+        else if (ch == "'") { out = out + "&#39;"; }
+        else { out = out + ch; }
+    }
+    return out;
+}
+
+func basename(path) {
+    define parts = split(path, "/");
+    if (len(parts) == 0) { return path; }
+    return parts[len(parts) - 1];
+}
+
+func download_all() {
+    filesystem.mkdirs(DATA_DIR, 493);
+    filesystem.mkdirs(DATASET_LOCAL, 493);
+
+    # The JSONL file is fetched directly from the dataset repository via Hub resolve.
+    download_state.code_downloaded = huggingface.dataset_download(
+        CODE_REPO, REVISION, CODE_FILE, CODE_LOCAL
+    );
+    if (!download_state.code_downloaded) {
+        push(download_state.errors, "Could not download " + CODE_REPO + "/" + CODE_FILE);
+    }
+
+    # Enumerate and download every regular file in the companion dataset repository.
+    define tree = huggingface.dataset_files(DATASET_REPO, REVISION);
+    if (type(tree) == "array") {
+        for (entry in tree) {
+            if (type(entry) == "object" && entry.type == "file" &&
+                type(entry.path) == "string" && !contains(entry.path, "..")) {
+                define local_name = basename(entry.path);
+                if (len(local_name) > 0) {
+                    define local_path = DATASET_LOCAL + "/" + local_name;
+                    if (huggingface.dataset_download(
+                        DATASET_REPO, REVISION, entry.path, local_path
+                    )) {
+                        download_state.dataset_files_downloaded =
+                            download_state.dataset_files_downloaded + 1;
+                    } else {
+                        push(download_state.errors, "Download failed: " + entry.path);
+                    }
+                }
+            }
+        }
+    } else {
+        push(download_state.errors, "Could not list files in " + DATASET_REPO);
+    }
+
+    download_state.ready = download_state.code_downloaded &&
+        download_state.dataset_files_downloaded > 0;
+    return download_state;
+}
+
+func render_home(req, res) {
+    define error_html = "";
+    for (message in download_state.errors) {
+        error_html = error_html + "<li>" + html_escape(message) + "</li>";
+    }
+
+    define status = "Dataset download completed.";
+    if (!download_state.ready) {
+        status = "The service started, but one or more Hub downloads need attention.";
+    }
+
+    define content =
+        "<section class=\"hero\">" +
+        "<p class=\"eyebrow\">greenServeFE · Hugging Face Hub</p>" +
+        "<h1>GreenServeFE datasets</h1>" +
+        "<p class=\"lead\">Both repositories are fetched by the server with the native Hugging Face module. The browser receives this rendered page; it does not contact Hugging Face directly.</p>" +
+        "<div class=\"status\"><strong>" + html_escape(status) + "</strong></div>" +
+        "<div class=\"grid\">" +
+        "<article><span class=\"label\">JSONL code file</span><h2>" + html_escape(CODE_FILE) + "</h2><p>Repository: " + html_escape(CODE_REPO) + "</p><p>Server path: <code>" + html_escape(CODE_LOCAL) + "</code></p><p>" + (download_state.code_downloaded ? "Downloaded" : "Not downloaded") + "</p></article>" +
+        "<article><span class=\"label\">Companion dataset</span><h2>" + html_escape(DATASET_REPO) + "</h2><p>Files downloaded: " + str(download_state.dataset_files_downloaded) + "</p><p>Server directory: <code>" + html_escape(DATASET_LOCAL) + "</code></p></article>" +
+        "</div>";
+    if (len(download_state.errors) > 0) {
+        content = content + "<h2>Download messages</h2><ul class=\"errors\">" + error_html + "</ul>";
+    }
+    content = content +
+        "<p class=\"links\"><a href=\"https://huggingface.co/datasets/" + CODE_REPO + "\">Open JSONL dataset</a> · <a href=\"https://huggingface.co/datasets/" + DATASET_REPO + "\">Open companion dataset</a></p>" +
+        "<p class=\"foot\">Revision: " + REVISION + " · downloaded at server startup</p></section>";
+
+    res.status(200);
+    res.html(server.render(TEMPLATE, {title: "GreenServeFE datasets", content: content}));
+}
+
+func status_api(req, res) {
+    res.json({
+        ok: download_state.ready,
+        code_downloaded: download_state.code_downloaded,
+        dataset_files_downloaded: download_state.dataset_files_downloaded,
+        code_file: CODE_LOCAL,
+        dataset_directory: DATASET_LOCAL,
+        errors: download_state.errors
+    });
+}
+
+func refresh_api(req, res) {
+    define refreshed = download_all();
+    res.json({
+        ok: refreshed.ready,
+        code_downloaded: refreshed.code_downloaded,
+        dataset_files_downloaded: refreshed.dataset_files_downloaded,
+        errors: refreshed.errors
+    });
+}
+
+# Download once during process startup, then serve the rendered HTML template.
+download_all();
+server.get("/", render_home);
+server.get("/api/status", status_api);
+server.post("/api/refresh", refresh_api);
+server.serve(".", 3000, {
+    index: TEMPLATE,
+    static: true,
+    cors: true,
+    host: "0.0.0.0",
+    backlog: 128
+});
