@@ -51,8 +51,10 @@ RUN printf 'import gs_json;\nprint(type(gs_json.parse("{}")) == "object");\n' > 
     && greenServeFE /tmp/gs-json-install-check.gsve | grep -qx 'true' \
     && printf 'import huggingface;\nprint(huggingface.module_info().name);\n' > /tmp/huggingface-install-check.gsve \
     && greenServeFE /tmp/huggingface-install-check.gsve | grep -qx 'huggingface' \
-    && printf 'import server;\nprint(server.info().version != null);\n' > /tmp/server-install-check.gsve \
-    && greenServeFE /tmp/server-install-check.gsve | grep -qx 'true'
+    && printf 'import server;\nprint(server.info().version);\n' > /tmp/server-install-check.gsve \
+    && greenServeFE /tmp/server-install-check.gsve | grep -qx '1.0.8' \
+    && printf 'import system;\nprint(system.env_get("PATH") != null);\n' > /tmp/system-install-check.gsve \
+    && greenServeFE /tmp/system-install-check.gsve | grep -qx 'true'
 
 WORKDIR /app
 COPY . .
